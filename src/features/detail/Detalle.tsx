@@ -1,0 +1,165 @@
+import { useState } from 'react'
+import type { PromptIndexado, Variable } from '../../../schema/prompt.schema.ts'
+import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO } from '../../lib/datos.ts'
+import { almacen } from '../../lib/almacen.ts'
+import { faltantes, rellenar, segmentar, variablesDe, type Valores } from '../../lib/plantilla.ts'
+import { irA } from '../../lib/useRuta.ts'
+import { BotonCopiar } from '../../components/BotonCopiar.tsx'
+
+export function Detalle({ prompt }: { prompt: PromptIndexado }) {
+  const [valores, setValores] = useState<Valores>(() => almacen.valores(prompt.id))
+  const [parteActiva, setParteActiva] = useState(0)
+
+  // App monta un Detalle nuevo por prompt (key={id}), así el estado nunca se cruza entre prompts.
+  function cambiar(key: string, valor: string) {
+    const nuevos = { ...valores, [key]: valor }
+    setValores(nuevos)
+    almacen.guardarValores(prompt.id, nuevos)
+  }
+
+  function limpiar() {
+    setValores({})
+    almacen.guardarValores(prompt.id, {})
+  }
+
+  const parte = prompt.partes[Math.min(parteActiva, prompt.partes.length - 1)]
+  const usadasEnParte = variablesDe(parte.cuerpo)
+  const faltan = faltantes(parte.cuerpo, prompt, valores)
+  const multiparte = prompt.partes.length > 1
+
+  return (
+    <main className="contenedor detalle">
+      <button className="btn-link volver" onClick={irA.catalogo}>
+        ← Catálogo
+      </button>
+
+      <header className="detalle-cabecera">
+        <div className="meta">
+          <span className={`etiqueta chip-${prompt.categoria}`}>{ETIQUETA_CATEGORIA[prompt.categoria]}</span>
+          <span className={`estado estado-${prompt.estado}`}>{ETIQUETA_ESTADO[prompt.estado]}</span>
+          <span className="sutil">
+            v{prompt.version} · {prompt.actualizado}
+            {prompt.autor ? ` · ${prompt.autor}` : ''}
+          </span>
+        </div>
+        <h1>{prompt.titulo}</h1>
+        <p>{prompt.descripcion}</p>
+        <p className="sutil pequeno">
+          Pegar en: {prompt.herramientas.join(' · ')} {prompt.tags.length > 0 && <>· #{prompt.tags.join(' #')}</>}
+        </p>
+      </header>
+
+      <div className="detalle-grid">
+        <section className="panel" aria-labelledby="t-vars">
+          <div className="panel-cabecera">
+            <h2 id="t-vars">Variables</h2>
+            {Object.keys(valores).length > 0 && (
+              <button className="btn-link" onClick={limpiar}>
+                Limpiar
+              </button>
+            )}
+          </div>
+          {prompt.variables.length === 0 && <p className="sutil">Este prompt no tiene variables: cópialo tal cual.</p>}
+          <form className="form" onSubmit={(e) => e.preventDefault()}>
+            {prompt.variables.map((v) => (
+              <Campo
+                key={v.key}
+                v={v}
+                valor={valores[v.key] ?? ''}
+                onChange={(x) => cambiar(v.key, x)}
+                atenuado={multiparte && !usadasEnParte.has(v.key)}
+              />
+            ))}
+          </form>
+        </section>
+
+        <section className="panel" aria-labelledby="t-prev">
+          <div className="panel-cabecera">
+            <h2 id="t-prev">Vista previa</h2>
+            <BotonCopiar texto={rellenar(parte.cuerpo, prompt, valores)} etiqueta={multiparte ? 'Copiar este paso' : 'Copiar prompt'} principal />
+          </div>
+
+          {multiparte && (
+            <div className="pasos" role="tablist">
+              {prompt.partes.map((p, i) => (
+                <button
+                  key={i}
+                  role="tab"
+                  aria-selected={i === parteActiva}
+                  className={`paso ${i === parteActiva ? 'activo' : ''}`}
+                  onClick={() => setParteActiva(i)}
+                >
+                  {p.titulo}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {faltan.length > 0 && (
+            <p className="aviso" role="status">
+              Falta: {faltan.map((v) => v.label).join(', ')}
+            </p>
+          )}
+
+          <pre className="preview">
+            {segmentar(parte.cuerpo, prompt, valores).map((s, i) =>
+              s.tipo === 'texto' ? (
+                s.texto
+              ) : (
+                <mark key={i} className={s.vacio ? 'var vacia' : 'var'} title={s.key}>
+                  {s.valor}
+                </mark>
+              ),
+            )}
+          </pre>
+        </section>
+      </div>
+
+      {prompt.notas && (
+        <section className="panel notas">
+          <h2>Notas de uso</h2>
+          <pre className="notas-texto">{prompt.notas}</pre>
+        </section>
+      )}
+
+      {prompt.ejemplos.length > 0 && (
+        <section className="panel">
+          <h2>Ejemplos de resultado</h2>
+          <div className="galeria">
+            {prompt.ejemplos.map((src) => (
+              <a key={src} href={src} target="_blank" rel="noreferrer">
+                <img src={src} alt={`Ejemplo de ${prompt.titulo}`} loading="lazy" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
+  )
+}
+
+function Campo({ v, valor, onChange, atenuado }: { v: Variable; valor: string; onChange: (x: string) => void; atenuado: boolean }) {
+  const id = `var-${v.key}`
+  const placeholder = v.ejemplo ? `Ej.: ${v.ejemplo}` : v.default !== undefined ? String(v.default) : ''
+  return (
+    <div className={`campo ${atenuado ? 'atenuado' : ''}`}>
+      <label htmlFor={id}>
+        {v.label}
+        {v.requerido && <span className="req" aria-label="requerido"> *</span>}
+      </label>
+      {v.tipo === 'textarea' ? (
+        <textarea id={id} rows={4} value={valor} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      ) : v.tipo === 'select' ? (
+        <select id={id} value={valor || String(v.default ?? '')} onChange={(e) => onChange(e.target.value)}>
+          {v.default === undefined && <option value="">— elegir —</option>}
+          {v.opciones!.map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+      ) : (
+        <input id={id} type={v.tipo === 'numero' ? 'number' : 'text'} value={valor} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      )}
+      {v.ayuda && <small className="sutil">{v.ayuda}</small>}
+    </div>
+  )
+}

@@ -1,0 +1,5 @@
+node_modules
+dist
+# generados por tools/build-index.ts
+src/data/prompts.json
+public/ejemplos
