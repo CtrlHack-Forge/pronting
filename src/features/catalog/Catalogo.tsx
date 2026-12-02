@@ -1,25 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Fuse from 'fuse.js'
 import { CATEGORIAS, ESTADOS, type Categoria } from '../../../schema/constantes.ts'
-import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO, PROMPTS, unicos } from '../../lib/datos.ts'
+import type { Prompt } from '../../../schema/prompt.schema.ts'
+import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO, unicos } from '../../lib/datos.ts'
 import { almacen } from '../../lib/almacen.ts'
 import { irA } from '../../lib/useRuta.ts'
 
-const fuse = new Fuse(PROMPTS, {
-  keys: [
-    { name: 'titulo', weight: 3 },
-    { name: 'tags', weight: 2 },
-    { name: 'descripcion', weight: 1.5 },
-    { name: 'partes.cuerpo', weight: 0.5 },
-  ],
-  threshold: 0.35,
-  ignoreLocation: true,
-})
+export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
+  const fuse = useMemo(
+    () =>
+      new Fuse(PROMPTS, {
+        keys: [
+          { name: 'titulo', weight: 3 },
+          { name: 'tags', weight: 2 },
+          { name: 'descripcion', weight: 1.5 },
+          { name: 'partes.cuerpo', weight: 0.5 },
+        ],
+        threshold: 0.35,
+        ignoreLocation: true,
+      }),
+    [PROMPTS],
+  )
+  const HERRAMIENTAS = useMemo(() => unicos(PROMPTS, (p) => p.herramientas), [PROMPTS])
+  const TAGS = useMemo(() => unicos(PROMPTS, (p) => p.tags), [PROMPTS])
 
-const HERRAMIENTAS = unicos((p) => p.herramientas)
-const TAGS = unicos((p) => p.tags)
-
-export function Catalogo() {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<Categoria | null>(null)
   const [herr, setHerr] = useState<string | null>(null)
@@ -41,7 +45,7 @@ export function Catalogo() {
     return () => window.removeEventListener('keydown', h)
   }, [])
 
-  const base = useMemo(() => (q.trim() ? fuse.search(q.trim()).map((r) => r.item) : PROMPTS), [q])
+  const base = useMemo(() => (q.trim() ? fuse.search(q.trim()).map((r) => r.item) : PROMPTS), [q, fuse, PROMPTS])
 
   const filtrados = base.filter(
     (p) =>
@@ -66,7 +70,7 @@ export function Catalogo() {
     <main className="contenedor">
       <header className="cabecera">
         <div>
-          <h1>Pronting</h1>
+          <h1>Prompts</h1>
           <p className="sutil">{PROMPTS.length} prompts listos para rellenar y copiar</p>
         </div>
         <input
@@ -127,15 +131,20 @@ export function Catalogo() {
         )}
       </div>
 
-      {filtrados.length === 0 ? (
+      {PROMPTS.length === 0 ? (
+        <div className="vacio">
+          <p>Todavía no hay prompts.</p>
+          <button className="btn btn-principal" onClick={irA.nuevo}>Crear el primero</button>
+        </div>
+      ) : filtrados.length === 0 ? (
         <p className="vacio">Nada coincide. Prueba con menos filtros.</p>
       ) : (
         <ul className="grilla">
           {filtrados.map((p) => (
             <li key={p.id} className="tarjeta">
               <a href={`#/p/${p.id}`} className="tarjeta-link" onClick={(e) => { e.preventDefault(); irA.detalle(p.id) }}>
-                {p.ejemplos[0] ? (
-                  <img className="miniatura" src={p.ejemplos[0]} alt="" loading="lazy" />
+                {p.portada ? (
+                  <img className="miniatura" src={p.portada} alt="" loading="lazy" />
                 ) : (
                   <div className={`miniatura miniatura-vacia chip-${p.categoria}`}>{ETIQUETA_CATEGORIA[p.categoria]}</div>
                 )}

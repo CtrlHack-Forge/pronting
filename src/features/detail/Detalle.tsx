@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import type { PromptIndexado, Variable } from '../../../schema/prompt.schema.ts'
-import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO } from '../../lib/datos.ts'
+import type { Prompt, Variable } from '../../../schema/prompt.schema.ts'
+import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO, fechaCorta } from '../../lib/datos.ts'
+import { eliminarPrompt } from '../../lib/repo.ts'
+import { useMiembro } from '../../lib/sesion.tsx'
+import { Recursos } from '../recursos/Recursos.tsx'
 import { almacen } from '../../lib/almacen.ts'
 import { faltantes, rellenar, segmentar, variablesDe, type Valores } from '../../lib/plantilla.ts'
 import { irA } from '../../lib/useRuta.ts'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 
-export function Detalle({ prompt }: { prompt: PromptIndexado }) {
+export function Detalle({ prompt }: { prompt: Prompt }) {
+  const { esAdmin } = useMiembro()
   const [valores, setValores] = useState<Valores>(() => almacen.valores(prompt.id))
   const [parteActiva, setParteActiva] = useState(0)
 
@@ -15,6 +19,16 @@ export function Detalle({ prompt }: { prompt: PromptIndexado }) {
     const nuevos = { ...valores, [key]: valor }
     setValores(nuevos)
     almacen.guardarValores(prompt.id, nuevos)
+  }
+
+  async function eliminar() {
+    if (!confirm(`¿Eliminar "${prompt.titulo}"? Los archivos subidos quedan en R2 hasta que los borres.`)) return
+    try {
+      await eliminarPrompt(prompt.id)
+      irA.catalogo()
+    } catch (e) {
+      alert(`No se pudo eliminar: ${(e as Error).message}`)
+    }
   }
 
   function limpiar() {
@@ -29,17 +43,22 @@ export function Detalle({ prompt }: { prompt: PromptIndexado }) {
 
   return (
     <main className="contenedor detalle">
-      <button className="btn-link volver" onClick={irA.catalogo}>
-        ← Catálogo
-      </button>
+      <div className="barra-detalle">
+        <button className="btn-link volver" onClick={irA.catalogo}>
+          ← Catálogo
+        </button>
+        <div className="acciones">
+          <button className="btn" onClick={() => irA.editar(prompt.id)}>Editar</button>
+          {esAdmin && <button className="btn btn-peligro" onClick={eliminar}>Eliminar</button>}
+        </div>
+      </div>
 
       <header className="detalle-cabecera">
         <div className="meta">
           <span className={`etiqueta chip-${prompt.categoria}`}>{ETIQUETA_CATEGORIA[prompt.categoria]}</span>
           <span className={`estado estado-${prompt.estado}`}>{ETIQUETA_ESTADO[prompt.estado]}</span>
           <span className="sutil">
-            v{prompt.version} · {prompt.actualizado}
-            {prompt.autor ? ` · ${prompt.autor}` : ''}
+            v{prompt.version} · {fechaCorta(prompt.actualizadoEn)} · {prompt.actualizadoPor.nombre}
           </span>
         </div>
         <h1>{prompt.titulo}</h1>
@@ -122,18 +141,7 @@ export function Detalle({ prompt }: { prompt: PromptIndexado }) {
         </section>
       )}
 
-      {prompt.ejemplos.length > 0 && (
-        <section className="panel">
-          <h2>Ejemplos de resultado</h2>
-          <div className="galeria">
-            {prompt.ejemplos.map((src) => (
-              <a key={src} href={src} target="_blank" rel="noreferrer">
-                <img src={src} alt={`Ejemplo de ${prompt.titulo}`} loading="lazy" />
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
+      <Recursos promptId={prompt.id} prompt={prompt} />
     </main>
   )
 }

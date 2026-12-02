@@ -1,5 +1,5 @@
 ---
-# Copia esta carpeta a prompts/<categoria>/<id>/prompt.md
+# SOLO SEMILLAS: desde la v2 los prompts se crean en la app. Este formato sirve para `npm run seed`.
 # categoria: imagen | carrusel | guion | texto  (sale del nombre de la carpeta)
 id: mi-prompt                 # kebab-case, igual al nombre de la carpeta
 titulo: Título corto y claro

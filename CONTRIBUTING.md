@@ -1,30 +1,32 @@
-# Cómo agregar un prompt
+# Cómo trabajar en Pronting
 
-1. Copia `prompts/_plantilla.md` a `prompts/<categoria>/<id>/prompt.md` (`id` en kebab-case, igual a la carpeta).
-2. Llena el frontmatter y escribe el cuerpo usando `{{variables}}`.
-3. Si ya lo probaste, pon 1–3 capturas del resultado en `ejemplos/`.
-4. `npm run check` → rama `prompt/<id>` → PR para que lo revise el otro.
+## Agregar o editar un prompt
+Desde la app: **+ Nuevo** o **Editar** en el detalle. Ya no hace falta tocar archivos ni hacer commit.
+
+1. Escribe los pasos usando `{{variable}}` donde va un dato que cambia.
+2. El editor detecta las variables usadas y no declaradas: botón **Agregar detectadas**.
+3. Guarda. Luego, en el detalle, sube capturas del resultado o pega links de referencia.
 
 ## Estados
-
-- **borrador**: escrito, no probado.
-- **probado**: dio buen resultado al menos 3 veces con datos distintos.
-- **listo**: probado y con ejemplos. Es lo que se usa sin pensar.
-
-## Versionado
-
-- Cambias redacción → sube minor (`1.1.0`).
-- Cambias, agregas o quitas variables → sube major (`2.0.0`): los valores guardados pueden dejar de coincidir.
-- Siempre actualiza `actualizado`.
+- **Borrador**: escrito, no probado.
+- **Probado**: dio buen resultado al menos 3 veces con datos distintos.
+- **Listo**: probado y con ejemplos subidos. Es lo que se usa sin pensar.
 
 ## Checklist de un buen prompt
-
 - [ ] **Rol + tarea + contexto** en las primeras 2 líneas.
 - [ ] **Formato de salida explícito** (tabla, secciones, longitud). Es lo que más mejora el resultado.
 - [ ] **Restricciones negativas** ("no inventes", "no cambies el sentido", "evitar: marcas de agua").
 - [ ] Solo las variables que de verdad cambian entre usos. Lo demás, fijo y bien escrito.
-- [ ] `default` en todo lo que tenga un valor razonable, para que se pueda copiar rápido.
-- [ ] Para imágenes: sujeto, escena, luz, cámara, estética, formato y "evitar", en ese orden.
-- [ ] Para multiparte: cada paso tiene que funcionar pegado solo, en la misma conversación.
+- [ ] Valor por defecto en todo lo que tenga uno razonable, para copiar rápido.
+- [ ] Imágenes: sujeto, escena, luz, cámara, estética, formato y "evitar", en ese orden.
+- [ ] Varios pasos: cada paso tiene que funcionar pegado solo, en la misma conversación.
 - [ ] Nada de datos de clientes escritos dentro del prompt: van en variables.
 - [ ] Notas: en qué herramienta rinde mejor y qué falla.
+
+## Referencias
+- Sube **resultados reales** (lo que generó el prompt) para justificar "Listo".
+- Pega **links de referencia** (TikTok, YouTube, Instagram, Behance…) con una nota de *por qué* sirven: "el ritmo del gancho", "la paleta".
+- La primera imagen subida queda de portada; se cambia con **Usar de portada**.
+
+## Código
+Rama por cambio (`feat/…`, `fix/…`), Conventional Commits, PR revisado por el otro socio. Antes del PR: `npm run check` y `npm run build`; si tocaste `firestore.rules`, `npm run test:reglas`.

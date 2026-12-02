@@ -1,0 +1,94 @@
+rules_version = '2';
+
+// Pronting — solo miembros invitados (colección miembros/{email}) pueden leer o escribir.
+// Despliegue: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function sesion() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function correo() {
+      return request.auth.token.email.lower();
+    }
+    function miembro() {
+      return sesion() && exists(/databases/$(db)/documents/miembros/$(correo()));
+    }
+    function admin() {
+      return miembro() && get(/databases/$(db)/documents/miembros/$(correo())).data.rol == 'admin';
+    }
+    // Autor: {uid, nombre}. El uid tiene que ser el de quien escribe.
+    function soyAutor(a) {
+      return a is map && a.keys().hasOnly(['uid', 'nombre']) && a.uid == request.auth.uid
+        && a.nombre is string && a.nombre.size() <= 120;
+    }
+
+    // ---------- Miembros ----------
+    match /miembros/{email} {
+      // Cualquiera con sesión puede consultar SU propio documento (para saber si tiene acceso).
+      allow read: if miembro() || (sesion() && correo() == email);
+      allow create, update: if admin()
+        && email == email.lower()
+        && request.resource.data.keys().hasOnly(['rol', 'nombre', 'invitadoPor', 'creadoEn'])
+        && request.resource.data.rol in ['admin', 'miembro'];
+      // Un admin no se puede quitar a sí mismo (evita quedarse sin admins por accidente).
+      allow delete: if admin() && email != correo();
+    }
+
+    // ---------- Prompts ----------
+    function promptValido(d) {
+      return d.keys().hasOnly(['titulo', 'descripcion', 'categoria', 'tags', 'herramientas', 'estado',
+                               'variables', 'partes', 'notas', 'version', 'portada',
+                               'creadoPor', 'actualizadoPor', 'creadoEn', 'actualizadoEn'])
+        && d.titulo is string && d.titulo.size() >= 3 && d.titulo.size() <= 120
+        && d.descripcion is string && d.descripcion.size() <= 200
+        && d.categoria in ['imagen', 'carrusel', 'guion', 'texto']
+        && d.estado in ['borrador', 'probado', 'listo']
+        && d.tags is list && d.tags.size() <= 15
+        && d.herramientas is list && d.herramientas.size() >= 1 && d.herramientas.size() <= 10
+        && d.variables is list && d.variables.size() <= 30
+        && d.partes is list && d.partes.size() >= 1 && d.partes.size() <= 10
+        && d.notas is string && d.notas.size() <= 5000
+        && d.version is int
+        && soyAutor(d.actualizadoPor)
+        && d.actualizadoEn == request.time;
+    }
+
+    match /prompts/{id} {
+      allow read: if miembro();
+      allow create: if miembro()
+        && id.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && promptValido(request.resource.data)
+        && request.resource.data.version == 1
+        && soyAutor(request.resource.data.creadoPor)
+        && request.resource.data.creadoEn == request.time;
+      allow update: if miembro()
+        && promptValido(request.resource.data)
+        // la versión sube de a uno: si dos guardan a la vez, el segundo falla en vez de pisar al primero
+        && request.resource.data.version == resource.data.version + 1
+        && request.resource.data.creadoPor == resource.data.creadoPor
+        && request.resource.data.creadoEn == resource.data.creadoEn;
+      allow delete: if admin();
+
+      // Recursos: imágenes, videos y links de referencia
+      match /recursos/{rid} {
+        allow read: if miembro();
+        allow create: if miembro()
+          && request.resource.data.tipo in ['imagen', 'video', 'link']
+          && request.resource.data.url is string && request.resource.data.url.size() <= 2048
+          && soyAutor(request.resource.data.creadoPor)
+          && request.resource.data.creadoEn == request.time;
+        allow update: if miembro()
+          && (resource.data.creadoPor.uid == request.auth.uid || admin())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo', 'nota']);
+        allow delete: if miembro() && (resource.data.creadoPor.uid == request.auth.uid || admin());
+      }
+
+      // Historial: copia del prompt antes de cada edición. Solo se agrega, nunca se cambia.
+      match /versiones/{vid} {
+        allow read, create: if miembro();
+        allow update, delete: if false;
+      }
+    }
+  }
+}

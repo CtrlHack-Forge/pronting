@@ -1,5 +1,12 @@
 node_modules
 dist
-# generados por tools/build-index.ts
+.env
+.env.local
+.dev.vars
+.wrangler
+*-debug.log
+# credenciales de servicio (solo para tools/seed.ts): NUNCA al repo
+*service-account*.json
+# generados por la versión anterior (archivos .md → JSON)
 src/data/prompts.json
 public/ejemplos

@@ -1,0 +1,4 @@
+# Copia a .dev.vars (no se sube a git) para `npm run dev:api` con emuladores.
+EMULADOR=1
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
+FIREBASE_PROJECT_ID=demo-pronting

@@ -1,4 +1,7 @@
-import type { PromptIndexado, Variable } from '../../schema/prompt.schema.ts'
+import type { Variable } from '../../schema/prompt.schema.ts'
+
+/** Lo único que necesita el rellenado: la lista de variables. */
+type ConVariables = { variables: Variable[] }
 
 export type Valores = Record<string, string>
 
@@ -14,7 +17,7 @@ export function valorDe(v: Variable, valores: Valores): string {
 export type Segmento = { tipo: 'texto'; texto: string } | { tipo: 'var'; key: string; valor: string; vacio: boolean }
 
 /** Divide el cuerpo en segmentos para pintar las variables resaltadas en la vista previa. */
-export function segmentar(cuerpo: string, prompt: PromptIndexado, valores: Valores): Segmento[] {
+export function segmentar(cuerpo: string, prompt: ConVariables, valores: Valores): Segmento[] {
   const porKey = new Map(prompt.variables.map((v) => [v.key, v]))
   const out: Segmento[] = []
   let ultimo = 0
@@ -31,7 +34,7 @@ export function segmentar(cuerpo: string, prompt: PromptIndexado, valores: Valor
 }
 
 /** Texto final para copiar. Las variables sin valor quedan como [Etiqueta] para que se note. */
-export function rellenar(cuerpo: string, prompt: PromptIndexado, valores: Valores): string {
+export function rellenar(cuerpo: string, prompt: ConVariables, valores: Valores): string {
   return segmentar(cuerpo, prompt, valores)
     .map((s) => (s.tipo === 'texto' ? s.texto : s.valor))
     .join('')
@@ -42,7 +45,7 @@ export function variablesDe(cuerpo: string): Set<string> {
   return new Set([...cuerpo.matchAll(VAR_RE)].map((m) => m[1]))
 }
 
-export function faltantes(cuerpo: string, prompt: PromptIndexado, valores: Valores): Variable[] {
+export function faltantes(cuerpo: string, prompt: ConVariables, valores: Valores): Variable[] {
   const usadas = variablesDe(cuerpo)
   return prompt.variables.filter((v) => v.requerido && usadas.has(v.key) && !valorDe(v, valores))
 }
