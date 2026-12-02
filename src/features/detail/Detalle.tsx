@@ -7,7 +7,6 @@ import { Recursos } from '../recursos/Recursos.tsx'
 import { almacen } from '../../lib/almacen.ts'
 import { faltantes, rellenar, segmentar, variablesDe, type Segmento, type Valores } from '../../lib/plantilla.ts'
 import { irA } from '../../lib/useRuta.ts'
-import { VistaHtml } from '../../components/VistaHtml.tsx'
 import { Markdown } from '../../components/Markdown.tsx'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 
@@ -109,7 +108,7 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
 
         <section className="panel" aria-labelledby="t-prev">
           <div className="panel-cabecera">
-            <h2 id="t-prev">Vista previa</h2>
+            <h2 id="t-prev">Contenido del prompt</h2>
             <BotonCopiar texto={rellenar(parte.cuerpo, prompt, valores)} etiqueta={multiparte ? 'Copiar este paso' : 'Copiar prompt'} principal />
           </div>
 
@@ -156,8 +155,6 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
         </section>
       </div>
 
-      <VistaHtml html={prompt.vistaHtml} />
-
       {prompt.notas && (
         <section className="panel notas">
           <h2>Notas de uso</h2>
@@ -165,7 +162,7 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
         </section>
       )}
 
-      <Recursos col="prompts" dueno={prompt} />
+      <Recursos col="prompts" dueno={prompt} html={prompt.vistaHtml} />
     </main>
   )
 }

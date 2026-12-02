@@ -1,3 +1,4 @@
+import { Recursos } from '../recursos/Recursos.tsx'
 import { useEffect, useState } from 'react'
 import { ESTADOS, ORIGENES_KIT, PLATAFORMAS_SUGERIDAS, TAGS_KIT_SUGERIDOS, type TipoKit } from '../../../schema/constantes.ts'
 import { SelectorChips } from '../../components/SelectorChips.tsx'
@@ -70,7 +71,7 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
   const { autor } = useMiembro()
   const [b, setB] = useState<Borrador>(() => desdeKit(tipo, kit))
   const [inicial] = useState(() => JSON.stringify(desdeKit(tipo, kit)))
-  const [versionAbierta] = useState(kit?.version ?? 0)
+  const [versionAbierta, setVersionAbierta] = useState(kit?.version ?? 0)
   const [errores, setErrores] = useState<string[]>([])
   const [guardando, setGuardando] = useState(false)
   const sucio = JSON.stringify(b) !== inicial
@@ -100,7 +101,7 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
         await guardarKit(kit.id, versionAbierta, res.data, autor)
         irA.kit(kit.id)
       } else {
-        irA.kit(await crearKit(res.data, autor))
+        irA.editarKit(await crearKit(res.data, autor))
       }
     } catch (e) {
       setErrores([e instanceof ConflictoVersion ? e.message : `No se pudo guardar: ${(e as Error).message}`])
@@ -215,9 +216,10 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
         <textarea className="mono" rows={16} value={b.contenido} onChange={(e) => set('contenido', e.target.value)} aria-label="Contenido" />
       </section>
 
-      <p className="sutil pequeno">Los archivos descargables (.zip, .skill, .md…) y las capturas se agregan en la ficha, después de guardar.</p>
+      <p className="sutil pequeno">Los archivos descargables y las capturas se agregan aquí después de guardar.</p>
 
-      <section className="panel"><h2>Ejemplo visual en HTML</h2><p className="sutil pequeno">Opcional: pega el HTML del ejemplo que se mostrará en la ficha. Se guarda separado del contenido.</p><textarea className="mono" rows={10} value={b.vistaHtml} onChange={(e) => set('vistaHtml', e.target.value)} aria-label="Ejemplo visual en HTML" /></section>
+      <section className="panel"><h2>Referencias y ejemplos</h2><p className="sutil pequeno">Pega un ejemplo HTML del resultado. Se mostrará junto a las imágenes, videos y enlaces de referencia.</p><label htmlFor="ejemplo-html">Ejemplo visual en HTML</label><textarea id="ejemplo-html" className="mono" rows={10} value={b.vistaHtml} onChange={(e) => set('vistaHtml', e.target.value)} /></section>
+      {kit ? <Recursos col="kits" dueno={{ ...kit, version: versionAbierta }} editable conAdjuntos alCambiarVersion={setVersionAbierta} /> : <p className="sutil pequeno">Guarda primero para agregar imágenes, videos, enlaces y archivos.</p>}
 
       <div className="barra-final">
         <button className="btn" onClick={cancelar}>Cancelar</button>

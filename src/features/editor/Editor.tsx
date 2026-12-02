@@ -1,3 +1,4 @@
+import { Recursos } from '../recursos/Recursos.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import { ESTADOS, HERRAMIENTAS_SUGERIDAS, TAGS_SUGERIDOS, VISTAS } from '../../../schema/constantes.ts'
 import { SelectorChips } from '../../components/SelectorChips.tsx'
@@ -135,7 +136,7 @@ export function Editor({ prompt, kits = [], prompts = [] }: { prompt?: Prompt; k
   const { autor } = useMiembro()
   const [b, setB] = useState<Borrador>(() => desdePrompt(prompt))
   const [inicial] = useState(() => JSON.stringify(desdePrompt(prompt), (k, v) => (k === 'uid' ? undefined : v)))
-  const [versionAbierta] = useState(prompt?.version ?? 0)
+  const [versionAbierta, setVersionAbierta] = useState(prompt?.version ?? 0)
   const [errores, setErrores] = useState<string[]>([])
   const [guardando, setGuardando] = useState(false)
 
@@ -197,7 +198,7 @@ export function Editor({ prompt, kits = [], prompts = [] }: { prompt?: Prompt; k
         irA.detalle(prompt.id)
       } else {
         const id = await crearPrompt(res.data, autor)
-        irA.detalle(id)
+        irA.editar(id)
       }
     } catch (e) {
       setErrores([e instanceof ConflictoVersion ? e.message : `No se pudo guardar: ${(e as Error).message}`])
@@ -264,7 +265,7 @@ export function Editor({ prompt, kits = [], prompts = [] }: { prompt?: Prompt; k
             <small className="sutil">Probado = funcionó 3+ veces. Listo = probado y con ejemplos subidos.</small>
           </div>
           <div className="campo">
-            <label htmlFor="e-vista">Vista previa</label>
+            <label htmlFor="e-vista">Formato del contenido</label>
             <select id="e-vista" value={b.vista} onChange={(e) => set('vista', e.target.value as Borrador['vista'])}>
               {VISTAS.map((v) => <option key={v} value={v}>{ETIQUETA_VISTA[v]}</option>)}
             </select>
@@ -455,7 +456,8 @@ export function Editor({ prompt, kits = [], prompts = [] }: { prompt?: Prompt; k
         )}
       </section>
 
-      <section className="panel"><h2>Ejemplo visual en HTML</h2><p className="sutil pequeno">Opcional: pega el HTML del ejemplo que se mostrará en la ficha. Se guarda separado del contenido.</p><textarea className="mono" rows={10} value={b.vistaHtml} onChange={(e) => set('vistaHtml', e.target.value)} aria-label="Ejemplo visual en HTML" /></section>
+      <section className="panel"><h2>Referencias y ejemplos</h2><p className="sutil pequeno">Pega un ejemplo HTML del resultado. Se mostrará junto a las imágenes, videos y enlaces de referencia.</p><label htmlFor="ejemplo-html">Ejemplo visual en HTML</label><textarea id="ejemplo-html" className="mono" rows={10} value={b.vistaHtml} onChange={(e) => set('vistaHtml', e.target.value)} /></section>
+      {prompt ? <Recursos col="prompts" dueno={{ ...prompt, version: versionAbierta }} editable alCambiarVersion={setVersionAbierta} /> : <p className="sutil pequeno">Guarda primero para agregar imágenes, videos y enlaces.</p>}
 
       <section className="panel">
         <h2>Notas de uso</h2>

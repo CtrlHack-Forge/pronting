@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { VistaHtml } from '../../components/VistaHtml.tsx'
 import { Markdown } from '../../components/Markdown.tsx'
 import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
@@ -77,8 +76,6 @@ export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
         )}
       </header>
 
-      <VistaHtml html={kit.vistaHtml} />
-
       <Seccion titulo="Para qué sirve" texto={kit.paraQue} />
       <Seccion titulo="Cómo funciona" texto={kit.comoFunciona} />
       <Seccion titulo="Cómo se usa" texto={kit.comoSeUsa} />
@@ -123,7 +120,7 @@ export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
         )}
       </section>
 
-      <Recursos col="kits" dueno={kit} conAdjuntos />
+      <Recursos col="kits" dueno={kit} html={kit.vistaHtml} conAdjuntos />
     </main>
   )
 }

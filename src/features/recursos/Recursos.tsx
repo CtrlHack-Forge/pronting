@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'rea
 import type { Recurso } from '../../../schema/prompt.schema.ts'
 import { borrarArchivo, EXT_ACEPTADAS, subirArchivo, TIPOS_ACEPTADOS, vistaPrevia, type Vista } from '../../lib/api.ts'
 import { crearRecurso, eliminarRecurso, escucharRecursos, guardar, type Coleccion } from '../../lib/repo.ts'
+import { VistaHtml } from '../../components/VistaHtml.tsx'
 import { useMiembro } from '../../lib/sesion.tsx'
 
 const ETIQUETA_PROVEEDOR: Record<string, string> = {
@@ -38,7 +39,7 @@ interface Dueno {
  * Referencias (imágenes, videos, links) y, si conAdjuntos, archivos descargables
  * de un prompt o de una skill/plugin.
  */
-export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; dueno: Dueno; conAdjuntos?: boolean }) {
+export function Recursos({ col, dueno, conAdjuntos = false, editable = false, html = '', alCambiarVersion }: { col: Coleccion; dueno: Dueno; conAdjuntos?: boolean; editable?: boolean; html?: string; alCambiarVersion?: (version: number) => void }) {
   const promptId = dueno.id
   const prompt = dueno
   const { autor, esAdmin } = useMiembro()
@@ -55,6 +56,7 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
   async function ponerPortada(url: string | null) {
     try {
       await guardar(col, promptId, prompt.version, { portada: url }, autor)
+      alCambiarVersion?.(prompt.version + 1)
     } catch (e) {
       alert((e as Error).message)
     }
@@ -78,7 +80,7 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
         )
         if (!portadaPuesta && r.tipo === 'imagen') {
           portadaPuesta = true
-          await guardar(col, promptId, prompt.version, { portada: r.url }, autor).catch(() => {})
+          await guardar(col, promptId, prompt.version, { portada: r.url }, autor).then(() => alCambiarVersion?.(prompt.version + 1)).catch(() => {})
         }
         setSubidas((s) => s.filter((x) => x.nombre !== f.name))
       } catch (e) {
@@ -117,7 +119,7 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
     <section className="panel recursos" aria-labelledby="t-recursos">
       <div className="panel-cabecera">
         <h2 id="t-recursos">{conAdjuntos ? 'Archivos y referencias' : 'Referencias y ejemplos'}</h2>
-        <div className="acciones">
+        {editable && <div className="acciones">
           {conAdjuntos && (
             <>
               <button className="btn btn-principal" onClick={() => inputAdjunto.current?.click()}>Adjuntar archivo</button>
@@ -146,15 +148,17 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
               e.target.value = ''
             }}
           />
-        </div>
+        </div>}
       </div>
+
+      <VistaHtml html={html} />
 
       {conAdjuntos && (
         <div className="adjuntos">
           <h3>Para descargar</h3>
           {adjuntos.length === 0 ? (
             <p className="sutil pequeno">
-              Sin archivos todavía. Adjunta el paquete de la skill o del plugin ({EXT_ACEPTADAS.replace(/,/g, ' ')}), hasta 95 MB.
+              {editable ? 'Sin archivos todavía. Adjunta el paquete de la skill o del plugin, hasta 95 MB.' : 'Sin archivos descargables.'}
             </p>
           ) : (
             <ul className="lista-adjuntos">
@@ -166,7 +170,7 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
                     <span className="sutil pequeno">{tamanoLegible(a.tamano)} · subido por {a.creadoPor?.nombre}</span>
                   </div>
                   <a className="btn" href={a.url} download={a.titulo}>Descargar</a>
-                  {(esAdmin || a.creadoPor?.uid === autor.uid) && (
+                  {editable && (esAdmin || a.creadoPor?.uid === autor.uid) && (
                     <button className="btn-icono peligro" onClick={() => eliminar(a)} aria-label={`Eliminar ${a.titulo}`}>✕</button>
                   )}
                 </li>
@@ -176,16 +180,16 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
         </div>
       )}
 
-      <AgregarLink col={col} promptId={promptId} />
+      {editable && <><p className="sutil pequeno">Las referencias y archivos se guardan al agregarlos o eliminarlos.</p><AgregarLink col={col} promptId={promptId} /></>}
 
       <div
         className={`zona-drop ${arrastrando ? 'activa' : ''}`}
         onDragOver={(e) => {
           e.preventDefault()
-          setArrastrando(true)
+          if (editable) setArrastrando(true)
         }}
         onDragLeave={() => setArrastrando(false)}
-        onDrop={soltar}
+        onDrop={editable ? soltar : (e) => e.preventDefault()}
       >
         {subidas.length > 0 && (
           <ul className="subidas" aria-live="polite">
@@ -207,11 +211,11 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
 
         {errorCarga && <p className="aviso">No se pudieron cargar los recursos: {errorCarga}</p>}
         {referencias === null && !errorCarga && <p className="sutil">Cargando…</p>}
-        {referencias?.length === 0 && (
+        {referencias?.length === 0 && !html.trim() && (
           <p className="sutil vacio-recursos">
             {conAdjuntos
-              ? 'Arrastra aquí capturas o videos de la skill/plugin funcionando, o pega un link de un tutorial.'
-              : 'Arrastra aquí imágenes o videos de resultados, o pega un link de TikTok, YouTube o Instagram como referencia.'}
+              ? (editable ? 'Arrastra aquí capturas o videos de la skill/plugin funcionando, o pega un link de un tutorial.' : 'Todavía no hay referencias.')
+              : (editable ? 'Arrastra aquí imágenes o videos de resultados, o pega un link de TikTok, YouTube o Instagram como referencia.' : 'Todavía no hay referencias ni ejemplos.')}
           </p>
         )}
 
@@ -239,11 +243,11 @@ export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; 
                       {r.tipo === 'link' && (
                         <a className="btn-link" href={r.url} target="_blank" rel="noreferrer noopener">Abrir</a>
                       )}
-                      {imagen && imagen !== prompt.portada && (
+                      {editable && imagen && imagen !== prompt.portada && (
                         <button className="btn-link" onClick={() => ponerPortada(imagen)}>Usar de portada</button>
                       )}
                       {imagen && imagen === prompt.portada && <span className="sutil pequeno">Portada</span>}
-                      {puedeBorrar && <button className="btn-link peligro" onClick={() => eliminar(r)}>Eliminar</button>}
+                      {editable && puedeBorrar && <button className="btn-link peligro" onClick={() => eliminar(r)}>Eliminar</button>}
                     </div>
                   </div>
                 </li>
