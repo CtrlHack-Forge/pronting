@@ -98,7 +98,7 @@ service cloud.firestore {
     // ---------- Prompts ----------
     function promptValido(d) {
       return d.keys().hasOnly(['titulo', 'descripcion', 'categoria', 'tags', 'herramientas', 'estado',
-                               'variables', 'partes', 'notas', 'requiere', 'vista', 'version', 'portada',
+                               'variables', 'partes', 'notas', 'requiere', 'vista', 'vistaHtml', 'version', 'portada',
                                'creadoPor', 'actualizadoPor', 'creadoEn', 'actualizadoEn'])
         && d.titulo is string && d.titulo.size() >= 3 && d.titulo.size() <= 120
         && d.descripcion is string && d.descripcion.size() <= 200
@@ -112,6 +112,7 @@ service cloud.firestore {
         && d.notas is string && d.notas.size() <= 5000
         && (!('requiere' in d) || (d.requiere is list && d.requiere.size() <= 10))
         && (!('vista' in d) || d.vista in ['texto', 'codigo'])
+        && (!('vistaHtml' in d) || textoMax(d, 'vistaHtml', 100000))
         && d.version is int
         && soyAutor(d.actualizadoPor)
         && d.actualizadoEn == request.time;
@@ -169,7 +170,7 @@ service cloud.firestore {
     }
     function kitValido(d) {
       return d.keys().hasOnly(['tipo', 'origen', 'nombre', 'descripcion', 'plataformas', 'tags', 'estado',
-                               'paraQue', 'comoFunciona', 'comoSeUsa', 'instalacion', 'enlace', 'contenido',
+                               'paraQue', 'comoFunciona', 'comoSeUsa', 'instalacion', 'enlace', 'contenido', 'vistaHtml',
                                'version', 'portada', 'creadoPor', 'actualizadoPor', 'creadoEn', 'actualizadoEn'])
         && d.tipo in ['skill', 'plugin']
         && d.origen in ['propio', 'tercero']
@@ -184,6 +185,7 @@ service cloud.firestore {
         && textoMax(d, 'instalacion', 2000)
         && textoMax(d, 'enlace', 500)
         && textoMax(d, 'contenido', 100000)
+        && (!('vistaHtml' in d) || textoMax(d, 'vistaHtml', 100000))
         && d.version is int
         && soyAutor(d.actualizadoPor)
         && d.actualizadoEn == request.time;

@@ -7,6 +7,8 @@ import { Recursos } from '../recursos/Recursos.tsx'
 import { almacen } from '../../lib/almacen.ts'
 import { faltantes, rellenar, segmentar, variablesDe, type Segmento, type Valores } from '../../lib/plantilla.ts'
 import { irA } from '../../lib/useRuta.ts'
+import { VistaHtml } from '../../components/VistaHtml.tsx'
+import { Markdown } from '../../components/Markdown.tsx'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 
 export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] }) {
@@ -15,6 +17,7 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
   const categorias = useCategorias()
   const [valores, setValores] = useState<Valores>(() => almacen.valores(prompt.id))
   const [parteActiva, setParteActiva] = useState(0)
+  const [formato, setFormato] = useState(prompt.vista === 'codigo')
 
   // App monta un Detalle nuevo por prompt (key={id}), así el estado nunca se cruza entre prompts.
   function cambiar(key: string, valor: string) {
@@ -132,7 +135,10 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
             </p>
           )}
 
-          {prompt.vista === 'codigo' ? (
+          <button type="button" className="btn" onClick={() => setFormato(!formato)}>{formato ? 'Ver código' : 'Ver con formato'}</button>
+          {formato ? (
+            <Markdown texto={rellenar(parte.cuerpo, prompt, valores)} />
+          ) : prompt.vista === 'codigo' ? (
             <VistaCodigo segmentos={segmentar(parte.cuerpo, prompt, valores)} />
           ) : (
             <pre className="preview">
@@ -149,6 +155,8 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
           )}
         </section>
       </div>
+
+      <VistaHtml html={prompt.vistaHtml} />
 
       {prompt.notas && (
         <section className="panel notas">

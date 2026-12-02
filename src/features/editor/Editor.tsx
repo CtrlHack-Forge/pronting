@@ -32,6 +32,7 @@ interface Borrador {
   notas: string
   requiere: string[]
   vista: PromptDatos['vista']
+  vistaHtml: string
 }
 
 let contador = 0
@@ -57,6 +58,7 @@ function desdePrompt(p?: Prompt): Borrador {
       notas: '',
       requiere: [],
       vista: 'texto',
+      vistaHtml: '',
     }
   }
   return {
@@ -81,6 +83,7 @@ function desdePrompt(p?: Prompt): Borrador {
     notas: p.notas,
     requiere: [...p.requiere],
     vista: p.vista,
+    vistaHtml: p.vistaHtml,
   }
 }
 
@@ -109,6 +112,7 @@ function aDatos(b: Borrador): unknown {
     notas: b.notas.trim(),
     requiere: b.requiere,
     vista: b.vista,
+    vistaHtml: b.vistaHtml,
   }
 }
 
@@ -450,6 +454,8 @@ export function Editor({ prompt, kits = [], prompts = [] }: { prompt?: Prompt; k
           </div>
         )}
       </section>
+
+      <section className="panel"><h2>Ejemplo visual en HTML</h2><p className="sutil pequeno">Opcional: pega el HTML del ejemplo que se mostrará en la ficha. Se guarda separado del contenido.</p><textarea className="mono" rows={10} value={b.vistaHtml} onChange={(e) => set('vistaHtml', e.target.value)} aria-label="Ejemplo visual en HTML" /></section>
 
       <section className="panel">
         <h2>Notas de uso</h2>

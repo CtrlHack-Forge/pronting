@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { VistaHtml } from '../../components/VistaHtml.tsx'
+import { Markdown } from '../../components/Markdown.tsx'
 import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 import { useCategorias, ETIQUETA_ESTADO, ETIQUETA_ORIGEN, ETIQUETA_TIPO_KIT, ETIQUETA_TIPO_KIT_PLURAL, fechaCorta } from '../../lib/datos.ts'
@@ -30,6 +33,7 @@ function Seccion({ titulo, texto }: { titulo: string; texto: string }) {
 
 export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
   const { esAdmin } = useMiembro()
+  const [formato, setFormato] = useState(true)
   const categorias = useCategorias()
   const usadoEn = prompts.filter((p) => p.requiere.includes(kit.id))
 
@@ -73,6 +77,8 @@ export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
         )}
       </header>
 
+      <VistaHtml html={kit.vistaHtml} />
+
       <Seccion titulo="Para qué sirve" texto={kit.paraQue} />
       <Seccion titulo="Cómo funciona" texto={kit.comoFunciona} />
       <Seccion titulo="Cómo se usa" texto={kit.comoSeUsa} />
@@ -96,7 +102,8 @@ export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
               <BotonCopiar texto={kit.contenido} principal />
             </div>
           </div>
-          <pre className="preview">{kit.contenido}</pre>
+          <button type="button" className="btn" onClick={() => setFormato(!formato)}>{formato ? 'Ver código' : 'Ver con formato'}</button>
+          {formato ? <Markdown texto={kit.contenido} /> : <pre className="preview">{kit.contenido}</pre>}
         </section>
       )}
 

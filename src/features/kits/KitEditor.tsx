@@ -57,6 +57,7 @@ function desdeKit(tipo: TipoKit, k?: Kit): Borrador {
       instalacion: '',
       enlace: '',
       contenido: tipo === 'skill' ? PLANTILLA_SKILL : '',
+      vistaHtml: '',
     }
   }
   const { id: _i, version: _v, portada: _p, creadoPor: _c, actualizadoPor: _a, creadoEn: _ce, actualizadoEn: _ae, ...datos } = k
@@ -215,6 +216,8 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
       </section>
 
       <p className="sutil pequeno">Los archivos descargables (.zip, .skill, .md…) y las capturas se agregan en la ficha, después de guardar.</p>
+
+      <section className="panel"><h2>Ejemplo visual en HTML</h2><p className="sutil pequeno">Opcional: pega el HTML del ejemplo que se mostrará en la ficha. Se guarda separado del contenido.</p><textarea className="mono" rows={10} value={b.vistaHtml} onChange={(e) => set('vistaHtml', e.target.value)} aria-label="Ejemplo visual en HTML" /></section>
 
       <div className="barra-final">
         <button className="btn" onClick={cancelar}>Cancelar</button>

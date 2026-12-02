@@ -44,6 +44,7 @@ export const PromptDatosSchema = z
     notas: z.string().max(5000).default(''),
     /** vista previa como texto o como bloque de código */
     vista: z.enum(VISTAS).default('texto'),
+    vistaHtml: z.string().max(100_000).default(''),
     /** ids de skills/plugins (colección kits) que este prompt necesita */
     requiere: z.array(z.string().regex(ID_RE)).max(10).default([]),
   })
@@ -158,6 +159,7 @@ export const KitDatosSchema = z.object({
   enlace: z.union([z.literal(''), z.string().trim().url('el enlace no es una URL válida').max(500)]).default(''),
   /** Contenido propio: SKILL.md, manifest, config… (vacío para los de terceros) */
   contenido: z.string().max(100_000, 'el contenido pasa de 100.000 caracteres').default(''),
+  vistaHtml: z.string().max(100_000).default(''),
 })
 
 export type KitDatos = z.infer<typeof KitDatosSchema>

@@ -58,6 +58,7 @@ function aPrompt(id: string, d: DocumentData): Prompt {
     notas: d.notas ?? '',
     requiere: d.requiere ?? [],
     vista: d.vista === 'codigo' ? 'codigo' : 'texto',
+    vistaHtml: d.vistaHtml ?? '',
     ...meta(d),
   }
 }
@@ -78,6 +79,7 @@ function aKit(id: string, d: DocumentData): Kit {
     instalacion: d.instalacion ?? '',
     enlace: d.enlace ?? '',
     contenido: d.contenido ?? '',
+    vistaHtml: d.vistaHtml ?? '',
     ...meta(d),
   }
 }
