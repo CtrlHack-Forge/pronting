@@ -99,7 +99,10 @@ export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
               <BotonCopiar texto={kit.contenido} principal />
             </div>
           </div>
-          <button type="button" className="btn" onClick={() => setFormato(!formato)}>{formato ? 'Ver código' : 'Ver con formato'}</button>
+          <div className="markdown-opciones" aria-label="Vista del contenido">
+            <button type="button" className={formato ? 'btn btn-principal' : 'btn'} aria-pressed={formato} onClick={() => setFormato(true)}>Documento</button>
+            <button type="button" className={!formato ? 'btn btn-principal' : 'btn'} aria-pressed={!formato} onClick={() => setFormato(false)}>Código</button>
+          </div>
           {formato ? <Markdown texto={kit.contenido} /> : <pre className="preview">{kit.contenido}</pre>}
         </section>
       )}

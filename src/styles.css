@@ -380,3 +380,5 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .codigo .var.vacia { background: var(--codigo-var-vacia); color: var(--codigo-texto); }
 
 .vista-html iframe, .markdown-frame { display: block; width: 100%; height: 600px; max-height: 75vh; border: 1px solid var(--borde); border-radius: var(--radio-sm); background: white; margin-top: var(--esp-3); }
+
+.markdown-opciones { display: flex; gap: var(--esp-2); margin: var(--esp-3) 0; }
