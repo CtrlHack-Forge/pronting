@@ -1,4 +1,4 @@
-# Pronting · VEXORA
+# Pronting · CTRLHACK
 
 Biblioteca interna del equipo con tres secciones:
 
@@ -56,7 +56,7 @@ Permisos: **miembro** ve, crea y edita prompts, skills y plugins, y sube archivo
 ## Puesta en marcha (una sola vez)
 
 ### 1. Firebase
-1. [console.firebase.google.com](https://console.firebase.google.com) → **Agregar proyecto** (ej. `pronting-vexora`). Analytics no hace falta.
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Agregar proyecto** (ej. `pronting-ctrlhack`). Analytics no hace falta.
 2. **Authentication → Comenzar → Google** → habilitar.
 3. **Firestore Database → Crear base de datos** → modo producción → región `southamerica-east1` (São Paulo, la más cercana a La Paz).
 4. **Configuración del proyecto → Tus apps → Web (`</>`)** → registrar → copia `apiKey`, `authDomain`, `projectId`, `appId` a un archivo `.env` (plantilla en `.env.example`).
@@ -75,7 +75,7 @@ Permisos: **miembro** ve, crea y edita prompts, skills y plugins, y sube archivo
 # Clave de servicio: Firebase → Configuración → Cuentas de servicio → Generar clave privada.
 # Guárdala FUERA del repo. Da acceso total a la base: bórrala después.
 GOOGLE_APPLICATION_CREDENTIALS=~/claves/pronting-service-account.json \
-FIREBASE_PROJECT_ID=pronting-vexora \
+FIREBASE_PROJECT_ID=pronting-ctrlhack \
 npm run seed -- --admin tu@gmail.com,socio@gmail.com
 ```
 Carga los 4 prompts semilla como **borrador** (no se han probado de verdad todavía) y deja a esos correos como admin. Al resto se le invita desde la app (**Miembros**).

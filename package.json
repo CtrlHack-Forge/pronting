@@ -1,7 +1,7 @@
 {
   "name": "pronting",
   "version": "1.0.0",
-  "description": "Biblioteca interna de prompts-plantilla de VEXORA",
+  "description": "Biblioteca interna de prompts-plantilla de CTRLHACK",
   "scripts": {
     "dev": "vite",
     "dev:api": "wrangler pages dev dist --port 8788 --r2 MEDIA",

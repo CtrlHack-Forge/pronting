@@ -9,8 +9,8 @@ import { deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc, u
 
 let env: RulesTestEnvironment
 
-const ADMIN = { uid: 'u-admin', email: 'admin@vexora.dev' }
-const MIEMBRO = { uid: 'u-miembro', email: 'miembro@vexora.dev' }
+const ADMIN = { uid: 'u-admin', email: 'admin@ctrlhack.dev' }
+const MIEMBRO = { uid: 'u-miembro', email: 'miembro@ctrlhack.dev' }
 const OTRO = { uid: 'u-otro', email: 'otro@gmail.com' }
 
 const ctx = (u: { uid: string; email: string }, verificado = true) =>
@@ -116,9 +116,9 @@ test('miembros: nadie se autoinvita; admin invita; admin no se quita a sí mismo
 
 test('recursos: borra el dueño o un admin, no otro miembro', async () => {
   await env.withSecurityRulesDisabled(async (c) => {
-    await setDoc(doc(c.firestore(), 'miembros', 'tercero@vexora.dev'), { rol: 'miembro', nombre: 'T', invitadoPor: 'seed', creadoEn: new Date() })
+    await setDoc(doc(c.firestore(), 'miembros', 'tercero@ctrlhack.dev'), { rol: 'miembro', nombre: 'T', invitadoPor: 'seed', creadoEn: new Date() })
   })
-  const tercero = ctx({ uid: 'u-3', email: 'tercero@vexora.dev' })
+  const tercero = ctx({ uid: 'u-3', email: 'tercero@ctrlhack.dev' })
   await assertFails(deleteDoc(doc(tercero, 'prompts', 'existente', 'recursos', 'r1')))
   await assertSucceeds(deleteDoc(doc(ctx(MIEMBRO), 'prompts', 'existente', 'recursos', 'r1')))
 })

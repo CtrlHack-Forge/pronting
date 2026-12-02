@@ -26,7 +26,7 @@ variables:
   - key: marca
     label: Marca / cuenta
     tipo: texto
-    ejemplo: VEXORA
+    ejemplo: CTRLHACK
   - key: estilo
     label: Estilo visual
     tipo: textarea

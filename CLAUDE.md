@@ -1,4 +1,4 @@
-# CLAUDE.md — VEXORA Pronting
+# CLAUDE.md — CTRLHACK Pronting
 
 Biblioteca interna de prompts-plantilla. React + Vite + TS · Firebase (Auth + Firestore) · Cloudflare Pages Functions + R2. Lee `README.md` y `CONTRIBUTING.md`.
 

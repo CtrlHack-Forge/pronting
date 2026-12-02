@@ -28,7 +28,7 @@ description: Cuándo usar esta skill, en una oración. Es lo que la IA lee para 
 
 const AYUDA: Record<TipoKit, { paraQue: string; comoFunciona: string; comoSeUsa: string; instalacion: string }> = {
   skill: {
-    paraQue: 'Qué problema resuelve y en qué tareas conviene activarla. Ej.: "Genera propuestas comerciales con el formato de VEXORA".',
+    paraQue: 'Qué problema resuelve y en qué tareas conviene activarla. Ej.: "Genera propuestas comerciales con el formato de CTRLHACK".',
     comoFunciona: 'Qué hace por dentro: qué lee, qué pasos sigue, qué archivos o scripts trae.',
     comoSeUsa: 'Cómo se invoca: comando (/nombre), frase que la activa, qué datos hay que darle y qué devuelve.',
     instalacion: 'Ej.: copiar la carpeta a ~/.claude/skills/ o subir el .zip en Configuración → Capacidades → Skills.',
@@ -142,7 +142,7 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
         <div className="form grid-2">
           <div className="campo span-2">
             <label htmlFor="k-nombre">Nombre <span className="req">*</span></label>
-            <input id="k-nombre" value={b.nombre} onChange={(e) => set('nombre', e.target.value)} placeholder={b.tipo === 'skill' ? 'Ej.: Propuestas comerciales VEXORA' : 'Ej.: Figma MCP'} />
+            <input id="k-nombre" value={b.nombre} onChange={(e) => set('nombre', e.target.value)} placeholder={b.tipo === 'skill' ? 'Ej.: Propuestas comerciales CTRLHACK' : 'Ej.: Figma MCP'} />
           </div>
           <div className="campo span-2">
             <label htmlFor="k-desc">Descripción corta <span className="req">*</span> <span className="sutil pequeno">({b.descripcion.length}/200)</span></label>

@@ -15,7 +15,7 @@ test('validarUrl rechaza IPs, localhost y esquemas raros', () => {
 })
 
 test('TikTok: proveedor, id y embed', () => {
-  const url = u('https://www.tiktok.com/@vexora/video/7234567890123456789?is_from_webapp=1')
+  const url = u('https://www.tiktok.com/@ctrlhack/video/7234567890123456789?is_from_webapp=1')
   assert.equal(proveedorDe(url), 'tiktok')
   assert.equal(idTikTok(url), '7234567890123456789')
   assert.equal(embedDe('tiktok', url), 'https://www.tiktok.com/player/v1/7234567890123456789?rel=0&description=1')
@@ -35,7 +35,7 @@ test('YouTube: watch, shorts y youtu.be', () => {
 test('Instagram: post y reel', () => {
   assert.deepEqual(codigoInstagram(u('https://www.instagram.com/reel/C1a2B3c4D5e/?igsh=x')), { tipo: 'reel', codigo: 'C1a2B3c4D5e' })
   assert.equal(embedDe('instagram', u('https://www.instagram.com/p/C1a2B3c4D5e/')), 'https://www.instagram.com/p/C1a2B3c4D5e/embed/')
-  assert.equal(embedDe('instagram', u('https://www.instagram.com/vexora/')), null)
+  assert.equal(embedDe('instagram', u('https://www.instagram.com/ctrlhack/')), null)
 })
 
 test('Open Graph en cualquier orden de atributos y con entidades', () => {

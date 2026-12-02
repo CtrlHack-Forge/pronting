@@ -169,7 +169,7 @@ function Login({ invitacion = false }: { invitacion?: boolean }) {
       {invitacion ? (
         <p>Te invitaron a Pronting. Entra con tu cuenta de Google para aceptar la invitación.</p>
       ) : (
-        <p className="sutil">Biblioteca de prompts del equipo VEXORA. Solo para miembros invitados.</p>
+        <p className="sutil">Biblioteca de prompts del equipo CTRLHACK. Solo para miembros invitados.</p>
       )}
       <button
         className="btn btn-principal"
