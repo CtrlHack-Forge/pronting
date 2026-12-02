@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ROLES } from '../../../schema/constantes.ts'
-import type { Miembro, Rol } from '../../../schema/prompt.schema.ts'
+import type { Miembro, Prompt, Rol } from '../../../schema/prompt.schema.ts'
 import { cambiarRol, escucharMiembros, invitarMiembro, quitarMiembro } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
+import { Categorias } from './Categorias.tsx'
+import { LinksInvitacion } from './LinksInvitacion.tsx'
 
-export function Miembros() {
+export function Miembros({ prompts = [] }: { prompts?: Prompt[] }) {
   const { esAdmin, usuario, nombre: miNombre } = useMiembro()
   const yo = (usuario.email ?? '').toLowerCase()
   const [miembros, setMiembros] = useState<Miembro[] | null>(null)
@@ -43,7 +45,7 @@ export function Miembros() {
     <main className="contenedor">
       <header className="cabecera">
         <div>
-          <h1>Miembros</h1>
+          <h1>{esAdmin ? 'Equipo y ajustes' : 'Equipo'}</h1>
           <p className="sutil">Solo las personas de esta lista pueden ver y editar Pronting. Entran con su cuenta de Google.</p>
         </div>
       </header>
@@ -53,7 +55,7 @@ export function Miembros() {
 
       {esAdmin && (
         <section className="panel">
-          <h2>Invitar</h2>
+          <h2>Invitar por correo</h2>
           <form className="form grid-4" onSubmit={invitar}>
             <div className="campo span-2">
               <label htmlFor="m-email">Correo de Google</label>
@@ -76,6 +78,8 @@ export function Miembros() {
           <p className="sutil pequeno">Miembro: ve, crea y edita prompts y sube referencias. Admin: además elimina prompts, borra cualquier archivo y maneja esta lista.</p>
         </section>
       )}
+
+      {esAdmin && <LinksInvitacion />}
 
       <section className="panel">
         <h2>Equipo {miembros && <span className="sutil">({miembros.length})</span>}</h2>
@@ -105,6 +109,8 @@ export function Miembros() {
           </ul>
         )}
       </section>
+
+      {esAdmin && <Categorias prompts={prompts} />}
     </main>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Prompt, Variable } from '../../../schema/prompt.schema.ts'
-import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO, fechaCorta } from '../../lib/datos.ts'
+import type { Kit, Prompt, Variable } from '../../../schema/prompt.schema.ts'
+import { ETIQUETA_ESTADO, ETIQUETA_TIPO_KIT, fechaCorta, useCategorias } from '../../lib/datos.ts'
 import { eliminarPrompt } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 import { Recursos } from '../recursos/Recursos.tsx'
@@ -9,8 +9,10 @@ import { faltantes, rellenar, segmentar, variablesDe, type Valores } from '../..
 import { irA } from '../../lib/useRuta.ts'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 
-export function Detalle({ prompt }: { prompt: Prompt }) {
+export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] }) {
+  const necesita = prompt.requiere.map((id) => kits.find((k) => k.id === id)).filter((k): k is Kit => Boolean(k))
   const { esAdmin } = useMiembro()
+  const categorias = useCategorias()
   const [valores, setValores] = useState<Valores>(() => almacen.valores(prompt.id))
   const [parteActiva, setParteActiva] = useState(0)
 
@@ -55,7 +57,7 @@ export function Detalle({ prompt }: { prompt: Prompt }) {
 
       <header className="detalle-cabecera">
         <div className="meta">
-          <span className={`etiqueta chip-${prompt.categoria}`}>{ETIQUETA_CATEGORIA[prompt.categoria]}</span>
+          <span className={`etiqueta ${categorias.clase(prompt.categoria)}`}>{categorias.nombre(prompt.categoria)}</span>
           <span className={`estado estado-${prompt.estado}`}>{ETIQUETA_ESTADO[prompt.estado]}</span>
           <span className="sutil">
             v{prompt.version} · {fechaCorta(prompt.actualizadoEn)} · {prompt.actualizadoPor.nombre}
@@ -66,6 +68,16 @@ export function Detalle({ prompt }: { prompt: Prompt }) {
         <p className="sutil pequeno">
           Pegar en: {prompt.herramientas.join(' · ')} {prompt.tags.length > 0 && <>· #{prompt.tags.join(' #')}</>}
         </p>
+        {necesita.length > 0 && (
+          <div className="necesita" aria-label="Necesita">
+            <span className="sutil pequeno">Necesita:</span>
+            {necesita.map((k) => (
+              <a key={k.id} href={`#/k/${k.id}`} className={`chip-kit kit-${k.tipo}`}>
+                <span className="chip-kit-tipo">{ETIQUETA_TIPO_KIT[k.tipo]}</span> {k.nombre}
+              </a>
+            ))}
+          </div>
+        )}
       </header>
 
       <div className="detalle-grid">
@@ -141,7 +153,7 @@ export function Detalle({ prompt }: { prompt: Prompt }) {
         </section>
       )}
 
-      <Recursos promptId={prompt.id} prompt={prompt} />
+      <Recursos col="prompts" dueno={prompt} />
     </main>
   )
 }

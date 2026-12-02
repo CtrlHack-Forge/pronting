@@ -1,5 +1,7 @@
 /** Llamadas a las funciones de Cloudflare (/api/*) con el token de Firebase del usuario. */
+import { EXT_ARCHIVO } from '../../schema/constantes.ts'
 import { auth } from './firebase.ts'
+import type { Coleccion } from './repo.ts'
 
 export class ErrorApi extends Error {}
 
@@ -22,22 +24,37 @@ async function leerError(r: Response): Promise<never> {
 export const TAMANO_MAX = 95 * 1024 * 1024
 export const TIPOS_ACEPTADOS = 'image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime'
 
+export const EXT_ACEPTADAS = EXT_ARCHIVO.map((e) => '.' + e).join(',')
+
 export interface Subido {
   key: string
   url: string
-  tipo: 'imagen' | 'video'
+  tipo: 'imagen' | 'video' | 'archivo'
   tamano: number
+  nombre?: string
 }
 
-/** Sube un archivo a R2 con barra de progreso (XHR: fetch no informa progreso de subida). */
-export async function subirArchivo(promptId: string, archivo: File, alProgreso?: (pct: number) => void): Promise<Subido> {
+/**
+ * Sube un archivo a R2 con barra de progreso (XHR: fetch no informa progreso de subida).
+ * modo 'medio' = imagen/video que se ve en la página; 'adjunto' = archivo descargable (zip, .skill, .md…).
+ */
+export async function subirArchivo(
+  col: Coleccion,
+  id: string,
+  archivo: File,
+  modo: 'medio' | 'adjunto',
+  alProgreso?: (pct: number) => void,
+): Promise<Subido> {
   if (archivo.size > TAMANO_MAX) throw new ErrorApi(`"${archivo.name}" pasa de 95 MB`)
+  if (archivo.size === 0) throw new ErrorApi(`"${archivo.name}" está vacío`)
   const t = await token()
+  const destino = `${col === 'prompts' ? 'prompt' : 'kit'}=${encodeURIComponent(id)}`
+  const extra = modo === 'adjunto' ? `&archivo=${encodeURIComponent(archivo.name)}` : ''
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `/api/upload?prompt=${encodeURIComponent(promptId)}`)
+    xhr.open('POST', `/api/upload?${destino}${extra}`)
     xhr.setRequestHeader('authorization', `Bearer ${t}`)
-    xhr.setRequestHeader('content-type', archivo.type || 'application/octet-stream')
+    xhr.setRequestHeader('content-type', modo === 'adjunto' ? 'application/octet-stream' : archivo.type || 'application/octet-stream')
     xhr.upload.onprogress = (e) => e.lengthComputable && alProgreso?.(Math.round((e.loaded / e.total) * 100))
     xhr.onload = () => {
       let cuerpo: { error?: string } & Partial<Subido> = {}

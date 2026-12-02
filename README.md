@@ -1,6 +1,12 @@
 # Pronting · VEXORA
 
-Biblioteca interna de **prompts-plantilla** del equipo: prompts probados que producen un resultado final. Rellenas variables, copias y pegas en la herramienta (ChatGPT, Claude, Gemini, Midjourney…). Cada prompt guarda además sus **referencias**: imágenes, videos y links de TikTok/YouTube/Instagram con vista previa.
+Biblioteca interna del equipo con tres secciones:
+
+- **Prompts**: plantillas probadas que producen un resultado final. Rellenas variables, copias y pegas en la herramienta (ChatGPT, Claude, Gemini, Midjourney…). Cada prompt indica qué skills o plugins **necesita**.
+- **Skills**: instrucciones empaquetadas (SKILL.md + archivos) que enseñan a una IA una tarea repetible: para qué sirven, cómo funcionan, cómo se usan, instalación, contenido para copiar y **archivos para descargar**.
+- **Plugins**: extensiones de herramientas (conectores, MCP, comandos), con la misma ficha.
+
+Todo puede tener **referencias**: imágenes, videos y links de TikTok/YouTube/Instagram con vista previa.
 
 Solo para miembros invitados. Entran con su cuenta de Google.
 
@@ -14,7 +20,7 @@ Navegador (React + Vite)
   └── Cloudflare Pages
         ├── dist/ ....................... la app
         └── functions/ .................. API
-              ├── POST/DELETE /api/upload  sube/borra archivos en R2
+              ├── POST/DELETE /api/upload  sube/borra imágenes, videos y adjuntos en R2
               ├── POST /api/preview ...... vista previa de links (TikTok, YouTube, IG, OG)
               └── GET  /media/<key> ...... sirve archivos de R2 (con Range para video)
                     └── Cloudflare R2 (bucket pronting-media)
@@ -34,8 +40,18 @@ Navegador (React + Vite)
 | `prompts/{id}` | título, descripción, categoría, tags, herramientas, estado, variables[], partes[], notas, `version`, `portada`, autor y fechas |
 | `prompts/{id}/recursos/{rid}` | `tipo` (imagen \| video \| link), `url`, `key` en R2, `thumb`, `titulo`, `autor`, `proveedor`, `embed`, `nota` |
 | `prompts/{id}/versiones/{vid}` | copia del prompt antes de cada edición (solo se agrega) |
+| `kits/{id}` | skill o plugin: `tipo`, `origen` (propio \| tercero), nombre, descripción, plataformas, tags, estado, `paraQue`, `comoFunciona`, `comoSeUsa`, `instalacion`, `enlace`, `contenido` (SKILL.md/config) |
+| `kits/{id}/recursos`, `kits/{id}/versiones` | igual que en prompts; `tipo: archivo` = adjunto descargable |
+| `categorias/{id}` | categorías creadas por el equipo (`nombre`, `color` 0–7, `orden`). Las 4 fijas no se guardan |
+| `invitaciones/{token}` | link de un solo uso: `rol`, `expira`, `usada`, `usadaPor`. El id ES el secreto del link |
 
-Permisos: **miembro** ve, crea y edita prompts y sube referencias. **Admin** además elimina prompts, borra cualquier archivo y maneja los miembros.
+Los prompts tienen además `requiere: string[]` (ids de `kits`).
+
+Permisos: **miembro** ve, crea y edita prompts, skills y plugins, y sube archivos. **Admin** además elimina, borra cualquier archivo, maneja miembros, crea links de invitación y categorías.
+
+**Links de invitación:** un admin crea un link (rol + vencimiento de 1, 7 o 30 días). Quien lo abre entra con Google y acepta; en la misma escritura se crea su fila en `miembros` y el link queda marcado como usado. Las reglas impiden reusarlo, usarlo vencido o cambiar el rol.
+
+**Adjuntos descargables** (skills/plugins): `.zip .skill .plugin .md .txt .json .yaml .yml .toml .tgz .gz`, hasta 95 MB. Se guardan y sirven SIEMPRE como descarga (`application/octet-stream` + `Content-Disposition: attachment`): el navegador nunca los abre como página.
 
 ## Puesta en marcha (una sola vez)
 

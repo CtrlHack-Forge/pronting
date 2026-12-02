@@ -5,7 +5,7 @@
 import { after, before, beforeEach, test } from 'node:test'
 import fs from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp } from 'firebase/firestore'
 
 let env: RulesTestEnvironment
 
@@ -128,4 +128,129 @@ test('el historial de versiones no se puede modificar', async () => {
   await assertSucceeds(setDoc(ref, { titulo: 'antes' }))
   await assertFails(updateDoc(ref, { titulo: 'trampa' }))
   await assertFails(deleteDoc(ref))
+})
+
+// ---------- Skills y plugins ----------
+const kit = (u: { uid: string }, extra: Record<string, unknown> = {}) => ({
+  tipo: 'skill',
+  origen: 'propio',
+  nombre: 'Skill de prueba',
+  descripcion: 'Descripción suficientemente larga',
+  plataformas: ['claude'],
+  tags: [],
+  estado: 'borrador',
+  paraQue: 'Para probar las reglas',
+  comoFunciona: '',
+  comoSeUsa: 'Se usa en las pruebas',
+  instalacion: '',
+  enlace: '',
+  contenido: '---\nname: x\n---',
+  version: 1,
+  portada: null,
+  creadoPor: autor(u),
+  actualizadoPor: autor(u),
+  creadoEn: serverTimestamp(),
+  actualizadoEn: serverTimestamp(),
+  ...extra,
+})
+
+test('kits: miembro crea skill y plugin válidos; no miembro no', async () => {
+  await assertSucceeds(setDoc(doc(ctx(MIEMBRO), 'kits', 'mi-skill'), kit(MIEMBRO)))
+  await assertSucceeds(setDoc(doc(ctx(MIEMBRO), 'kits', 'mi-plugin'), kit(MIEMBRO, { tipo: 'plugin', origen: 'tercero', enlace: 'https://x.dev' })))
+  await assertFails(setDoc(doc(ctx(OTRO), 'kits', 'intruso'), kit(OTRO)))
+  await assertFails(getDoc(doc(ctx(OTRO), 'kits', 'mi-skill')))
+})
+
+test('kits: rechaza tipo, origen y campos inválidos', async () => {
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'kits', 'malo'), kit(MIEMBRO, { tipo: 'macro' })))
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'kits', 'malo'), kit(MIEMBRO, { origen: 'robado' })))
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'kits', 'malo'), kit(MIEMBRO, { plataformas: [] })))
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'kits', 'malo'), kit(MIEMBRO, { extra: true })))
+})
+
+test('kits: no se puede cambiar de skill a plugin al editar; solo admin borra', async () => {
+  let creadoEn: unknown
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'kits', 'k1'), { ...kit(MIEMBRO), creadoEn: new Date(), actualizadoEn: new Date() })
+    creadoEn = (await getDoc(doc(c.firestore(), 'kits', 'k1'))).data()?.creadoEn
+  })
+  const base = { ...kit(MIEMBRO), creadoEn, version: 2 }
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'kits', 'k1'), { ...base, tipo: 'plugin' }))
+  await assertSucceeds(setDoc(doc(ctx(MIEMBRO), 'kits', 'k1'), base))
+  await assertFails(deleteDoc(doc(ctx(MIEMBRO), 'kits', 'k1')))
+  await assertSucceeds(deleteDoc(doc(ctx(ADMIN), 'kits', 'k1')))
+})
+
+test('adjuntos: se registran como recurso tipo archivo en kits y prompts', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'kits', 'k2'), { ...kit(MIEMBRO), creadoEn: new Date(), actualizadoEn: new Date() })
+  })
+  const adjunto = { tipo: 'archivo', url: '/media/k/k2/x.zip', titulo: 'skill.zip', tamano: 10, creadoPor: autor(MIEMBRO), creadoEn: serverTimestamp() }
+  await assertSucceeds(setDoc(doc(ctx(MIEMBRO), 'kits', 'k2', 'recursos', 'a1'), adjunto))
+  await assertSucceeds(setDoc(doc(ctx(MIEMBRO), 'prompts', 'existente', 'recursos', 'a2'), adjunto))
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'kits', 'k2', 'recursos', 'a3'), { ...adjunto, tipo: 'ejecutable' }))
+})
+
+// ---------- Links de invitación ----------
+const TOKEN = 'a'.repeat(32)
+const invitacion = (extra: Record<string, unknown> = {}) => ({
+  rol: 'miembro',
+  nota: '',
+  creadoPor: autor(ADMIN),
+  creadoEn: serverTimestamp(),
+  expira: Timestamp.fromMillis(Date.now() + 7 * 864e5),
+  usada: false,
+  usadaPor: null,
+  usadaEn: null,
+  ...extra,
+})
+
+async function canjear(u: { uid: string; email: string }, token = TOKEN, rol = 'miembro') {
+  const db = ctx(u)
+  const lote = writeBatch(db)
+  lote.set(doc(db, 'miembros', u.email), { rol, nombre: 'Nuevo', invitadoPor: 'link', creadoEn: serverTimestamp(), invitacion: token })
+  lote.update(doc(db, 'invitaciones', token), { usada: true, usadaPor: u.email, usadaEn: serverTimestamp() })
+  return lote.commit()
+}
+
+test('invitaciones: solo admin crea links, y no a más de 31 días', async () => {
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'invitaciones', TOKEN), invitacion()))
+  await assertFails(setDoc(doc(ctx(ADMIN), 'invitaciones', TOKEN), invitacion({ expira: Timestamp.fromMillis(Date.now() + 60 * 864e5) })))
+  await assertFails(setDoc(doc(ctx(ADMIN), 'invitaciones', 'corto'), invitacion()))
+  await assertSucceeds(setDoc(doc(ctx(ADMIN), 'invitaciones', TOKEN), invitacion()))
+  await assertFails(getDocs(collection(ctx(MIEMBRO), 'invitaciones')))
+})
+
+test('invitaciones: el link se canjea una sola vez y con el rol del link', async () => {
+  await setDoc(doc(ctx(ADMIN), 'invitaciones', TOKEN), invitacion())
+  // no puede subirse de rol
+  await assertFails(canjear(OTRO, TOKEN, 'admin'))
+  // canje correcto
+  await assertSucceeds(getDoc(doc(ctx(OTRO), 'invitaciones', TOKEN)))
+  await assertSucceeds(canjear(OTRO))
+  await assertSucceeds(getDoc(doc(ctx(OTRO), 'prompts', 'existente')))
+  // segundo uso del mismo link: rechazado
+  await assertFails(canjear({ uid: 'u-4', email: 'cuarto@gmail.com' }))
+})
+
+test('invitaciones: no se puede crear la fila de miembro sin quemar el link', async () => {
+  await setDoc(doc(ctx(ADMIN), 'invitaciones', TOKEN), invitacion())
+  await assertFails(setDoc(doc(ctx(OTRO), 'miembros', OTRO.email), { rol: 'miembro', nombre: 'X', invitadoPor: 'link', creadoEn: serverTimestamp(), invitacion: TOKEN }))
+})
+
+test('invitaciones: un link vencido no sirve', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'invitaciones', TOKEN), { ...invitacion(), creadoEn: new Date(), expira: Timestamp.fromMillis(Date.now() - 1000) })
+  })
+  await assertFails(canjear(OTRO))
+})
+
+// ---------- Categorías ----------
+test('categorías: solo admin crea; no se pisan las fijas; prompts aceptan categorías creadas', async () => {
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'categorias', 'audio'), { nombre: 'Audio', color: 1, orden: 0 }))
+  await assertFails(setDoc(doc(ctx(ADMIN), 'categorias', 'imagen'), { nombre: 'Otra', color: 1, orden: 0 }))
+  await assertFails(setDoc(doc(ctx(ADMIN), 'categorias', 'audio'), { nombre: 'Audio', color: 9, orden: 0 }))
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'prompts', 'p-audio'), prompt(MIEMBRO, { categoria: 'audio' })))
+  await assertSucceeds(setDoc(doc(ctx(ADMIN), 'categorias', 'audio'), { nombre: 'Audio', color: 1, orden: 0 }))
+  await assertSucceeds(setDoc(doc(ctx(MIEMBRO), 'prompts', 'p-audio'), prompt(MIEMBRO, { categoria: 'audio' })))
 })

@@ -10,7 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import matter from 'gray-matter'
 import { z } from 'zod'
-import { CATEGORIAS, ID_RE, PromptDatosSchema, type Categoria, type PromptDatos, type PromptParte } from '../schema/prompt.schema.ts'
+import { CATEGORIAS, ID_RE, PromptDatosSchema, type PromptDatos, type PromptParte } from '../schema/prompt.schema.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PROMPTS_DIR = path.join(ROOT, 'prompts')
@@ -44,7 +44,7 @@ export function leerSemillas(): { semillas: Semilla[]; errores: string[] } {
   for (const categoria of fs.readdirSync(PROMPTS_DIR)) {
     const catDir = path.join(PROMPTS_DIR, categoria)
     if (!fs.statSync(catDir).isDirectory() || categoria.startsWith('_')) continue
-    if (!CATEGORIAS.includes(categoria as Categoria)) {
+    if (!(CATEGORIAS as readonly string[]).includes(categoria)) {
       errores.push(`prompts/${categoria}: categoría desconocida`)
       continue
     }

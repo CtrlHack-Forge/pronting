@@ -7,6 +7,12 @@ Desde la app: **+ Nuevo** o **Editar** en el detalle. Ya no hace falta tocar arc
 2. El editor detecta las variables usadas y no declaradas: botón **Agregar detectadas**.
 3. Guarda. Luego, en el detalle, sube capturas del resultado o pega links de referencia.
 
+## Skills y plugins
+- **+ Nuevo → Skill / Plugin.** Propio = lo hicieron ustedes (pega el SKILL.md o la config en "Contenido"). De terceros = ficha + enlace oficial.
+- Llena siempre **para qué sirve** y **cómo se usa**: es lo que lee alguien que nunca lo vio.
+- Después de guardar, en la ficha: **Adjuntar archivo** para el paquete descargable (.zip, .skill…) y capturas o videos de cómo se ve funcionando.
+- En el editor de un prompt, sección **Necesita**, marca las skills/plugins que requiere. Aparecen como chips en el prompt y la ficha muestra "Prompts que lo usan".
+
 ## Estados
 - **Borrador**: escrito, no probado.
 - **Probado**: dio buen resultado al menos 3 veces con datos distintos.

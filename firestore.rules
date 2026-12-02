@@ -24,34 +24,113 @@ service cloud.firestore {
     }
 
     // ---------- Miembros ----------
+    function filaMiembro(d) {
+      return d.keys().hasOnly(['rol', 'nombre', 'invitadoPor', 'creadoEn', 'invitacion'])
+        && d.rol in ['admin', 'miembro']
+        && d.nombre is string && d.nombre.size() <= 120;
+    }
+    // Canje de un link: la invitación existe, no se usó, no venció, el rol coincide,
+    // y en la MISMA escritura queda marcada como usada por este correo.
+    function invitacionValida(d) {
+      let ruta = /databases/$(db)/documents/invitaciones/$(d.invitacion);
+      let inv = get(ruta).data;
+      return d.invitacion is string
+        && inv.usada == false
+        && inv.expira > request.time
+        && inv.rol == d.rol
+        && getAfter(ruta).data.usadaPor == correo();
+    }
+
     match /miembros/{email} {
       // Cualquiera con sesión puede consultar SU propio documento (para saber si tiene acceso).
       allow read: if miembro() || (sesion() && correo() == email);
-      allow create, update: if admin()
-        && email == email.lower()
-        && request.resource.data.keys().hasOnly(['rol', 'nombre', 'invitadoPor', 'creadoEn'])
-        && request.resource.data.rol in ['admin', 'miembro'];
+      allow create: if email == email.lower() && filaMiembro(request.resource.data) && (
+        admin()
+        || (sesion() && email == correo() && invitacionValida(request.resource.data))
+      );
+      allow update: if admin() && filaMiembro(request.resource.data);
       // Un admin no se puede quitar a sí mismo (evita quedarse sin admins por accidente).
       allow delete: if admin() && email != correo();
+    }
+
+    // ---------- Invitaciones (links de un solo uso) ----------
+    match /invitaciones/{token} {
+      // El id es el secreto del link: quien lo tiene puede leerla; listarlas, solo admins.
+      allow get: if sesion();
+      allow list: if admin();
+      allow create: if admin()
+        && token.size() >= 24
+        && request.resource.data.keys().hasOnly(['rol', 'nota', 'creadoPor', 'creadoEn', 'expira', 'usada', 'usadaPor', 'usadaEn'])
+        && request.resource.data.rol in ['admin', 'miembro']
+        && request.resource.data.nota is string && request.resource.data.nota.size() <= 120
+        && request.resource.data.usada == false
+        && request.resource.data.usadaPor == null
+        && request.resource.data.expira is timestamp
+        && request.resource.data.expira > request.time
+        && request.resource.data.expira < request.time + duration.value(31, 'd')
+        && soyAutor(request.resource.data.creadoPor)
+        && request.resource.data.creadoEn == request.time;
+      // Canje: solo marcarla como usada por uno mismo, junto con crear su fila de miembro.
+      allow update: if sesion()
+        && resource.data.usada == false
+        && resource.data.expira > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usada', 'usadaPor', 'usadaEn'])
+        && request.resource.data.usada == true
+        && request.resource.data.usadaPor == correo()
+        && request.resource.data.usadaEn == request.time
+        && existsAfter(/databases/$(db)/documents/miembros/$(correo()));
+      allow delete: if admin();
+    }
+
+    // ---------- Categorías creadas por el equipo ----------
+    match /categorias/{id} {
+      allow read: if miembro();
+      allow create, update: if admin()
+        && id.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && !(id in ['imagen', 'carrusel', 'guion', 'texto'])
+        && request.resource.data.keys().hasOnly(['nombre', 'color', 'orden'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 2 && request.resource.data.nombre.size() <= 40
+        && request.resource.data.color is int && request.resource.data.color >= 0 && request.resource.data.color < 8
+        && request.resource.data.orden is int;
+      allow delete: if admin();
     }
 
     // ---------- Prompts ----------
     function promptValido(d) {
       return d.keys().hasOnly(['titulo', 'descripcion', 'categoria', 'tags', 'herramientas', 'estado',
-                               'variables', 'partes', 'notas', 'version', 'portada',
+                               'variables', 'partes', 'notas', 'requiere', 'version', 'portada',
                                'creadoPor', 'actualizadoPor', 'creadoEn', 'actualizadoEn'])
         && d.titulo is string && d.titulo.size() >= 3 && d.titulo.size() <= 120
         && d.descripcion is string && d.descripcion.size() <= 200
-        && d.categoria in ['imagen', 'carrusel', 'guion', 'texto']
+        && d.categoria is string
+        && (d.categoria in ['imagen', 'carrusel', 'guion', 'texto'] || exists(/databases/$(db)/documents/categorias/$(d.categoria)))
         && d.estado in ['borrador', 'probado', 'listo']
         && d.tags is list && d.tags.size() <= 15
         && d.herramientas is list && d.herramientas.size() >= 1 && d.herramientas.size() <= 10
         && d.variables is list && d.variables.size() <= 30
         && d.partes is list && d.partes.size() >= 1 && d.partes.size() <= 10
         && d.notas is string && d.notas.size() <= 5000
+        && (!('requiere' in d) || (d.requiere is list && d.requiere.size() <= 10))
         && d.version is int
         && soyAutor(d.actualizadoPor)
         && d.actualizadoEn == request.time;
+    }
+
+    // ---------- Recursos (prompts y kits): imágenes, videos, links y adjuntos ----------
+    function recursoNuevoValido() {
+      return miembro()
+        && request.resource.data.tipo in ['imagen', 'video', 'link', 'archivo']
+        && request.resource.data.url is string && request.resource.data.url.size() <= 2048
+        && soyAutor(request.resource.data.creadoPor)
+        && request.resource.data.creadoEn == request.time;
+    }
+    function recursoEditable() {
+      return miembro()
+        && (resource.data.creadoPor.uid == request.auth.uid || admin())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo', 'nota']);
+    }
+    function recursoBorrable() {
+      return miembro() && (resource.data.creadoPor.uid == request.auth.uid || admin());
     }
 
     match /prompts/{id} {
@@ -70,21 +149,67 @@ service cloud.firestore {
         && request.resource.data.creadoEn == resource.data.creadoEn;
       allow delete: if admin();
 
-      // Recursos: imágenes, videos y links de referencia
       match /recursos/{rid} {
         allow read: if miembro();
-        allow create: if miembro()
-          && request.resource.data.tipo in ['imagen', 'video', 'link']
-          && request.resource.data.url is string && request.resource.data.url.size() <= 2048
-          && soyAutor(request.resource.data.creadoPor)
-          && request.resource.data.creadoEn == request.time;
-        allow update: if miembro()
-          && (resource.data.creadoPor.uid == request.auth.uid || admin())
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo', 'nota']);
-        allow delete: if miembro() && (resource.data.creadoPor.uid == request.auth.uid || admin());
+        allow create: if recursoNuevoValido();
+        allow update: if recursoEditable();
+        allow delete: if recursoBorrable();
       }
+      // Historial: copia antes de cada edición. Solo se agrega, nunca se cambia.
+      match /versiones/{vid} {
+        allow read, create: if miembro();
+        allow update, delete: if false;
+      }
+    }
 
-      // Historial: copia del prompt antes de cada edición. Solo se agrega, nunca se cambia.
+    // ---------- Skills y plugins ----------
+    function textoMax(d, campo, max) {
+      return d[campo] is string && d[campo].size() <= max;
+    }
+    function kitValido(d) {
+      return d.keys().hasOnly(['tipo', 'origen', 'nombre', 'descripcion', 'plataformas', 'tags', 'estado',
+                               'paraQue', 'comoFunciona', 'comoSeUsa', 'instalacion', 'enlace', 'contenido',
+                               'version', 'portada', 'creadoPor', 'actualizadoPor', 'creadoEn', 'actualizadoEn'])
+        && d.tipo in ['skill', 'plugin']
+        && d.origen in ['propio', 'tercero']
+        && d.nombre is string && d.nombre.size() >= 2 && d.nombre.size() <= 80
+        && textoMax(d, 'descripcion', 200)
+        && d.plataformas is list && d.plataformas.size() >= 1 && d.plataformas.size() <= 10
+        && d.tags is list && d.tags.size() <= 15
+        && d.estado in ['borrador', 'probado', 'listo']
+        && textoMax(d, 'paraQue', 3000)
+        && textoMax(d, 'comoFunciona', 5000)
+        && textoMax(d, 'comoSeUsa', 5000)
+        && textoMax(d, 'instalacion', 2000)
+        && textoMax(d, 'enlace', 500)
+        && textoMax(d, 'contenido', 100000)
+        && d.version is int
+        && soyAutor(d.actualizadoPor)
+        && d.actualizadoEn == request.time;
+    }
+
+    match /kits/{id} {
+      allow read: if miembro();
+      allow create: if miembro()
+        && id.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && kitValido(request.resource.data)
+        && request.resource.data.version == 1
+        && soyAutor(request.resource.data.creadoPor)
+        && request.resource.data.creadoEn == request.time;
+      allow update: if miembro()
+        && kitValido(request.resource.data)
+        && request.resource.data.version == resource.data.version + 1
+        && request.resource.data.tipo == resource.data.tipo
+        && request.resource.data.creadoPor == resource.data.creadoPor
+        && request.resource.data.creadoEn == resource.data.creadoEn;
+      allow delete: if admin();
+
+      match /recursos/{rid} {
+        allow read: if miembro();
+        allow create: if recursoNuevoValido();
+        allow update: if recursoEditable();
+        allow delete: if recursoBorrable();
+      }
       match /versiones/{vid} {
         allow read, create: if miembro();
         allow update, delete: if false;

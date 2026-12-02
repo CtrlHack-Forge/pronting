@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Fuse from 'fuse.js'
-import { CATEGORIAS, ESTADOS, type Categoria } from '../../../schema/constantes.ts'
-import type { Prompt } from '../../../schema/prompt.schema.ts'
-import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO, unicos } from '../../lib/datos.ts'
+import { ESTADOS } from '../../../schema/constantes.ts'
+import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
+import { ETIQUETA_ESTADO, unicos, useCategorias } from '../../lib/datos.ts'
 import { almacen } from '../../lib/almacen.ts'
 import { irA } from '../../lib/useRuta.ts'
 
-export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
+export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; kits?: Kit[] }) {
+  const [kit, setKit] = useState('')
+  const categorias = useCategorias()
+  const kitsUsados = useMemo(() => kits.filter((k) => PROMPTS.some((p) => p.requiere.includes(k.id))), [kits, PROMPTS])
   const fuse = useMemo(
     () =>
       new Fuse(PROMPTS, {
@@ -25,7 +28,7 @@ export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
   const TAGS = useMemo(() => unicos(PROMPTS, (p) => p.tags), [PROMPTS])
 
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState<Categoria | null>(null)
+  const [cat, setCat] = useState<string | null>(null)
   const [herr, setHerr] = useState<string | null>(null)
   const [tag, setTag] = useState<string | null>(null)
   const [estado, setEstado] = useState<string>('')
@@ -53,10 +56,11 @@ export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
       (!herr || p.herramientas.includes(herr)) &&
       (!tag || p.tags.includes(tag)) &&
       (!estado || p.estado === estado) &&
+      (!kit || (kit === '__ninguno' ? p.requiere.length === 0 : p.requiere.includes(kit))) &&
       (!soloFav || favs.includes(p.id)),
   )
 
-  const conteo = (c: Categoria) => base.filter((p) => p.categoria === c).length
+  const conteo = (c: string) => base.filter((p) => p.categoria === c).length
 
   function alternarFav(id: string) {
     const nuevos = favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id]
@@ -64,7 +68,7 @@ export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
     almacen.guardarFavoritos(nuevos)
   }
 
-  const hayFiltros = cat || herr || tag || estado || soloFav || q
+  const hayFiltros = cat || herr || tag || estado || soloFav || q || kit
 
   return (
     <main className="contenedor">
@@ -88,11 +92,13 @@ export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
         <button className={`chip ${!cat ? 'activo' : ''}`} onClick={() => setCat(null)}>
           Todas <span className="conteo">{base.length}</span>
         </button>
-        {CATEGORIAS.map((c) => (
-          <button key={c} className={`chip chip-${c} ${cat === c ? 'activo' : ''}`} onClick={() => setCat(cat === c ? null : c)}>
-            {ETIQUETA_CATEGORIA[c]} <span className="conteo">{conteo(c)}</span>
-          </button>
-        ))}
+        {categorias.lista
+          .filter((c) => c.fija || conteo(c.id) > 0 || cat === c.id)
+          .map((c) => (
+            <button key={c.id} className={`chip ${c.clase} ${cat === c.id ? 'activo' : ''}`} onClick={() => setCat(cat === c.id ? null : c.id)}>
+              {c.nombre} <span className="conteo">{conteo(c.id)}</span>
+            </button>
+          ))}
       </nav>
 
       <div className="filtros">
@@ -116,6 +122,13 @@ export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
             </option>
           ))}
         </select>
+        {kitsUsados.length > 0 && (
+          <select value={kit} onChange={(e) => setKit(e.target.value)} aria-label="Skill o plugin">
+            <option value="">Con o sin skills/plugins</option>
+            <option value="__ninguno">No necesita nada extra</option>
+            {kitsUsados.map((k) => <option key={k.id} value={k.id}>Usa: {k.nombre}</option>)}
+          </select>
+        )}
         <label className="check">
           <input type="checkbox" checked={soloFav} onChange={(e) => setSoloFav(e.target.checked)} /> Solo favoritos
         </label>
@@ -123,7 +136,7 @@ export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
           <button
             className="btn-link"
             onClick={() => {
-              setQ(''); setCat(null); setHerr(null); setTag(null); setEstado(''); setSoloFav(false)
+              setQ(''); setCat(null); setHerr(null); setTag(null); setEstado(''); setSoloFav(false); setKit('')
             }}
           >
             Limpiar
@@ -146,11 +159,11 @@ export function Catalogo({ prompts: PROMPTS }: { prompts: Prompt[] }) {
                 {p.portada ? (
                   <img className="miniatura" src={p.portada} alt="" loading="lazy" />
                 ) : (
-                  <div className={`miniatura miniatura-vacia chip-${p.categoria}`}>{ETIQUETA_CATEGORIA[p.categoria]}</div>
+                  <div className={`miniatura miniatura-vacia ${categorias.clase(p.categoria)}`}>{categorias.nombre(p.categoria)}</div>
                 )}
                 <div className="tarjeta-cuerpo">
                   <div className="meta">
-                    <span className={`etiqueta chip-${p.categoria}`}>{ETIQUETA_CATEGORIA[p.categoria]}</span>
+                    <span className={`etiqueta ${categorias.clase(p.categoria)}`}>{categorias.nombre(p.categoria)}</span>
                     <span className={`estado estado-${p.estado}`}>{ETIQUETA_ESTADO[p.estado]}</span>
                     {p.partes.length > 1 && <span className="sutil">{p.partes.length} pasos</span>}
                   </div>

@@ -7,8 +7,8 @@ import { z } from 'zod'
  * Las reglas de firestore.rules repiten los límites básicos: si cambias algo aquí, revísalas.
  */
 
-import { CATEGORIAS, ESTADOS, ROLES, TIPOS_RECURSO, VAR_RE } from './constantes.ts'
-export { CATEGORIAS, ESTADOS, ID_RE, ROLES, TIPOS_RECURSO, VAR_RE, type Categoria, type Estado } from './constantes.ts'
+import { ESTADOS, ID_RE, ORIGENES_KIT, ROLES, TIPOS_KIT, TIPOS_RECURSO, VAR_RE } from './constantes.ts'
+export { CATEGORIAS, ESTADOS, ID_RE, ORIGENES_KIT, ROLES, TIPOS_KIT, TIPOS_RECURSO, VAR_RE, type Categoria, type Estado, type OrigenKit, type TipoKit } from './constantes.ts'
 
 export const VariableSchema = z
   .object({
@@ -35,13 +35,15 @@ export const PromptDatosSchema = z
   .object({
     titulo: z.string().trim().min(3, 'título muy corto').max(120),
     descripcion: z.string().trim().min(10, 'descripción muy corta (mín. 10)').max(200, 'descripción muy larga (máx. 200)'),
-    categoria: z.enum(CATEGORIAS),
+    categoria: z.string().regex(ID_RE, 'elige una categoría'),
     tags: z.array(z.string().trim().min(1)).max(15).default([]),
     herramientas: z.array(z.string().trim().min(1)).min(1, 'indica al menos una herramienta').max(10),
     estado: z.enum(ESTADOS).default('borrador'),
     variables: z.array(VariableSchema).max(30).default([]),
     partes: z.array(ParteSchema).min(1, 'el prompt necesita al menos un paso').max(10),
     notas: z.string().max(5000).default(''),
+    /** ids de skills/plugins (colección kits) que este prompt necesita */
+    requiere: z.array(z.string().regex(ID_RE)).max(10).default([]),
   })
   .superRefine((p, ctx) => {
     const declaradas = new Set<string>()
@@ -80,7 +82,7 @@ export interface Prompt extends PromptDatos {
 
 export type TipoRecurso = (typeof TIPOS_RECURSO)[number]
 
-/** Documento prompts/{id}/recursos/{rid}: material de referencia o ejemplo de resultado. */
+/** Documento {prompts|kits}/{id}/recursos/{rid}: referencias, ejemplos de resultado y adjuntos descargables. */
 export interface Recurso {
   id: string
   tipo: TipoRecurso
@@ -97,6 +99,8 @@ export interface Recurso {
   /** URL del reproductor embebible (iframe), si el proveedor lo permite. */
   embed: string | null
   nota: string
+  /** solo adjuntos: tamaño en bytes */
+  tamano: number | null
   creadoPor: Autor
   creadoEn: Date
 }
@@ -110,4 +114,58 @@ export interface Miembro {
   nombre: string
   invitadoPor: string
   creadoEn: Date
+}
+
+/** Documento categorias/{id}: categorías creadas por el equipo (además de las fijas). */
+export interface CategoriaDoc {
+  id: string
+  nombre: string
+  /** índice de color 0..7 */
+  color: number
+  orden: number
+}
+
+/** Documento invitaciones/{token}: link de un solo uso. El id ES el secreto del link. */
+export interface Invitacion {
+  token: string
+  rol: Rol
+  nota: string
+  creadoPor: Autor
+  creadoEn: Date
+  expira: Date
+  usada: boolean
+  usadaPor: string | null
+  usadaEn: Date | null
+}
+
+// ---------------- Skills y plugins ----------------
+
+/** Campos editables de una skill o plugin (colección kits). */
+export const KitDatosSchema = z.object({
+  tipo: z.enum(TIPOS_KIT),
+  origen: z.enum(ORIGENES_KIT),
+  nombre: z.string().trim().min(2, 'nombre muy corto').max(80),
+  descripcion: z.string().trim().min(10, 'descripción muy corta (mín. 10)').max(200, 'descripción muy larga (máx. 200)'),
+  plataformas: z.array(z.string().trim().min(1)).min(1, 'indica al menos una plataforma').max(10),
+  tags: z.array(z.string().trim().min(1)).max(15).default([]),
+  estado: z.enum(ESTADOS).default('borrador'),
+  paraQue: z.string().trim().min(10, 'explica para qué sirve (mín. 10)').max(3000),
+  comoFunciona: z.string().trim().max(5000).default(''),
+  comoSeUsa: z.string().trim().min(10, 'explica cómo se usa (mín. 10)').max(5000),
+  instalacion: z.string().trim().max(2000).default(''),
+  enlace: z.union([z.literal(''), z.string().trim().url('el enlace no es una URL válida').max(500)]).default(''),
+  /** Contenido propio: SKILL.md, manifest, config… (vacío para los de terceros) */
+  contenido: z.string().max(100_000, 'el contenido pasa de 100.000 caracteres').default(''),
+})
+
+export type KitDatos = z.infer<typeof KitDatosSchema>
+
+export interface Kit extends KitDatos {
+  id: string
+  version: number
+  portada: string | null
+  creadoPor: Autor
+  actualizadoPor: Autor
+  creadoEn: Date
+  actualizadoEn: Date
 }

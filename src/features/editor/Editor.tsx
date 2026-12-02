@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CATEGORIAS, ESTADOS } from '../../../schema/constantes.ts'
-import { PromptDatosSchema, VAR_RE, type Prompt, type PromptDatos, type Variable } from '../../../schema/prompt.schema.ts'
-import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO } from '../../lib/datos.ts'
+import { ESTADOS, HERRAMIENTAS_SUGERIDAS, TAGS_SUGERIDOS } from '../../../schema/constantes.ts'
+import { SelectorChips } from '../../components/SelectorChips.tsx'
+import { PromptDatosSchema, VAR_RE, type Kit, type Prompt, type PromptDatos, type Variable } from '../../../schema/prompt.schema.ts'
+import { ETIQUETA_ESTADO, ETIQUETA_TIPO_KIT_PLURAL, unicos, useCategorias } from '../../lib/datos.ts'
 import { ConflictoVersion, crearPrompt, guardarPrompt } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 import { irA } from '../../lib/useRuta.ts'
@@ -24,11 +25,12 @@ interface Borrador {
   descripcion: string
   categoria: PromptDatos['categoria']
   estado: PromptDatos['estado']
-  tags: string
-  herramientas: string
+  tags: string[]
+  herramientas: string[]
   variables: FilaVariable[]
   partes: { uid: number; titulo: string; cuerpo: string }[]
   notas: string
+  requiere: string[]
 }
 
 let contador = 0
@@ -47,11 +49,12 @@ function desdePrompt(p?: Prompt): Borrador {
       descripcion: '',
       categoria: 'imagen',
       estado: 'borrador',
-      tags: '',
-      herramientas: 'chatgpt, claude',
+      tags: [],
+      herramientas: ['chatgpt', 'claude'],
       variables: [],
       partes: [{ uid: nuevoUid(), titulo: 'Prompt', cuerpo: '' }],
       notas: '',
+      requiere: [],
     }
   }
   return {
@@ -59,8 +62,8 @@ function desdePrompt(p?: Prompt): Borrador {
     descripcion: p.descripcion,
     categoria: p.categoria,
     estado: p.estado,
-    tags: p.tags.join(', '),
-    herramientas: p.herramientas.join(', '),
+    tags: [...p.tags],
+    herramientas: [...p.herramientas],
     variables: p.variables.map((v) => ({
       uid: nuevoUid(),
       key: v.key,
@@ -74,6 +77,7 @@ function desdePrompt(p?: Prompt): Borrador {
     })),
     partes: p.partes.map((x) => ({ uid: nuevoUid(), ...x })),
     notas: p.notas,
+    requiere: [...p.requiere],
   }
 }
 
@@ -83,8 +87,8 @@ function aDatos(b: Borrador): unknown {
     descripcion: b.descripcion,
     categoria: b.categoria,
     estado: b.estado,
-    tags: lista(b.tags.toLowerCase()),
-    herramientas: lista(b.herramientas.toLowerCase()),
+    tags: b.tags,
+    herramientas: b.herramientas,
     variables: b.variables.map((v) => {
       const def = v.default.trim()
       return {
@@ -100,6 +104,7 @@ function aDatos(b: Borrador): unknown {
     }),
     partes: b.partes.map(({ titulo, cuerpo }) => ({ titulo, cuerpo })),
     notas: b.notas.trim(),
+    requiere: b.requiere,
   }
 }
 
@@ -115,7 +120,10 @@ function aKey(texto: string): string {
   )
 }
 
-export function Editor({ prompt }: { prompt?: Prompt }) {
+export function Editor({ prompt, kits = [], prompts = [] }: { prompt?: Prompt; kits?: Kit[]; prompts?: Prompt[] }) {
+  const categorias = useCategorias()
+  const herramientasUsadas = useMemo(() => unicos(prompts, (p) => p.herramientas), [prompts])
+  const tagsUsados = useMemo(() => unicos(prompts, (p) => p.tags), [prompts])
   const { autor } = useMiembro()
   const [b, setB] = useState<Borrador>(() => desdePrompt(prompt))
   const [inicial] = useState(() => JSON.stringify(desdePrompt(prompt), (k, v) => (k === 'uid' ? undefined : v)))
@@ -234,9 +242,11 @@ export function Editor({ prompt }: { prompt?: Prompt }) {
           </div>
           <div className="campo">
             <label htmlFor="e-cat">Categoría</label>
-            <select id="e-cat" value={b.categoria} onChange={(e) => set('categoria', e.target.value as Borrador['categoria'])}>
-              {CATEGORIAS.map((c) => <option key={c} value={c}>{ETIQUETA_CATEGORIA[c]}</option>)}
+            <select id="e-cat" value={b.categoria} onChange={(e) => set('categoria', e.target.value)}>
+              {!categorias.lista.some((c) => c.id === b.categoria) && <option value={b.categoria}>{b.categoria} (ya no existe)</option>}
+              {categorias.lista.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
+            <small className="sutil">¿Falta una? Un admin puede crearla en Ajustes → Categorías.</small>
           </div>
           <div className="campo">
             <label htmlFor="e-estado">Estado</label>
@@ -245,14 +255,28 @@ export function Editor({ prompt }: { prompt?: Prompt }) {
             </select>
             <small className="sutil">Probado = funcionó 3+ veces. Listo = probado y con ejemplos subidos.</small>
           </div>
-          <div className="campo">
-            <label htmlFor="e-herr">Herramientas <span className="req">*</span></label>
-            <input id="e-herr" value={b.herramientas} onChange={(e) => set('herramientas', e.target.value)} placeholder="chatgpt, claude, midjourney" />
-            <small className="sutil">Separadas por coma.</small>
+          <div className="campo span-2">
+            <SelectorChips
+              etiqueta="Herramientas donde funciona"
+              requerido
+              valor={b.herramientas}
+              onChange={(v) => set('herramientas', v)}
+              sugeridas={HERRAMIENTAS_SUGERIDAS}
+              usadas={herramientasUsadas}
+              max={10}
+              ayuda="Marca dónde se pega este prompt. Si falta alguna, escríbela abajo."
+            />
           </div>
-          <div className="campo">
-            <label htmlFor="e-tags">Tags</label>
-            <input id="e-tags" value={b.tags} onChange={(e) => set('tags', e.target.value)} placeholder="instagram, producto, seo" />
+          <div className="campo span-2">
+            <SelectorChips
+              etiqueta="Tags"
+              valor={b.tags}
+              onChange={(v) => set('tags', v)}
+              sugeridas={TAGS_SUGERIDOS}
+              usadas={tagsUsados}
+              max={15}
+              ayuda="Sirven para filtrar el catálogo. Elige los que apliquen o agrega uno nuevo."
+            />
           </div>
         </div>
       </section>
@@ -294,6 +318,36 @@ export function Editor({ prompt }: { prompt?: Prompt }) {
             </button>
           </div>
         </div>
+        <details className="explica" open={b.variables.length === 0}>
+          <summary>¿Qué es una variable? (ejemplo)</summary>
+          <div className="explica-pasos">
+            <p>Una variable es un <strong>hueco</strong> en el prompt que cambia cada vez que lo usas. En vez de escribir un prompt para cada cliente, escribes uno solo con huecos, y al usarlo la app te muestra un formulario para llenarlos.</p>
+            <ol>
+              <li>
+                En el texto del paso pones el hueco entre llaves dobles:
+                <pre className="preview">Crea un logo minimalista para {'{{negocio}}'}, una {'{{rubro}}'} de La Paz, con colores {'{{colores}}'}.</pre>
+              </li>
+              <li>
+                Aquí abajo declaras cada hueco (o tocas <strong>Agregar detectadas</strong> y se crean solas):
+                <div className="tabla-scroll">
+                  <table>
+                    <thead><tr><th>Key (lo que va entre llaves)</th><th>Etiqueta (lo que ve quien lo usa)</th><th>Tipo</th><th>Ejemplo / por defecto</th></tr></thead>
+                    <tbody>
+                      <tr><td><code>negocio</code></td><td>Nombre del negocio</td><td>Texto corto</td><td>Ejemplo: Café Illimani</td></tr>
+                      <tr><td><code>rubro</code></td><td>Tipo de negocio</td><td>Texto corto</td><td>Ejemplo: cafetería</td></tr>
+                      <tr><td><code>colores</code></td><td>Colores</td><td>Lista de opciones: cálidos, fríos, neutros</td><td>Por defecto: neutros</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </li>
+              <li>
+                Al usar el prompt, la persona llena "Nombre del negocio = Panadería Sopocachi", "Tipo de negocio = panadería", y copia:
+                <pre className="preview">Crea un logo minimalista para Panadería Sopocachi, una panadería de La Paz, con colores neutros.</pre>
+              </li>
+            </ol>
+            <p className="sutil pequeno"><strong>Por defecto</strong> se usa si la persona deja el campo vacío. <strong>Ejemplo</strong> solo se muestra como pista gris dentro del campo. <strong>Obligatoria</strong> avisa si falta antes de copiar.</p>
+          </div>
+        </details>
         {sinDeclarar.length > 0 && <p className="aviso">Usadas en el texto pero sin declarar: {sinDeclarar.map((k) => `{{${k}}}`).join(', ')}</p>}
         {sinUsar.length > 0 && <p className="sutil pequeno">Declaradas pero no usadas en ningún paso: {sinUsar.join(', ')}</p>}
         {b.variables.length === 0 && <p className="sutil">Sin variables: el prompt se copia tal cual.</p>}
@@ -301,7 +355,7 @@ export function Editor({ prompt }: { prompt?: Prompt }) {
           <div key={v.uid} className="bloque variable">
             <div className="form grid-4">
               <div className="campo">
-                <label htmlFor={`v-label-${v.uid}`}>Etiqueta</label>
+                <label htmlFor={`v-label-${v.uid}`}>Etiqueta <span className="sutil pequeno">(lo que ve quien lo usa)</span></label>
                 <input
                   id={`v-label-${v.uid}`}
                   value={v.label}
@@ -310,7 +364,7 @@ export function Editor({ prompt }: { prompt?: Prompt }) {
                 />
               </div>
               <div className="campo">
-                <label htmlFor={`v-key-${v.uid}`}>Key <span className="sutil pequeno">{`{{${v.key || '…'}}}`}</span></label>
+                <label htmlFor={`v-key-${v.uid}`}>En el texto <span className="sutil pequeno">{`{{${v.key || '…'}}}`}</span></label>
                 <input id={`v-key-${v.uid}`} className="mono" value={v.key} onChange={(e) => setVar(v.uid, { key: e.target.value.toLowerCase() })} />
               </div>
               <div className="campo">
@@ -323,7 +377,7 @@ export function Editor({ prompt }: { prompt?: Prompt }) {
                 </select>
               </div>
               <div className="campo">
-                <label htmlFor={`v-def-${v.uid}`}>Valor por defecto</label>
+                <label htmlFor={`v-def-${v.uid}`}>Por defecto <span className="sutil pequeno">(si lo dejan vacío)</span></label>
                 <input id={`v-def-${v.uid}`} value={v.default} onChange={(e) => setVar(v.uid, { default: e.target.value })} />
               </div>
               {v.tipo === 'select' && (
@@ -353,6 +407,37 @@ export function Editor({ prompt }: { prompt?: Prompt }) {
             </div>
           </div>
         ))}
+      </section>
+
+      <section className="panel">
+        <h2>Necesita</h2>
+        <p className="sutil pequeno">Skills o plugins que hay que tener activos para que este prompt rinda (máx. 10).</p>
+        {kits.length === 0 ? (
+          <p className="sutil">Todavía no hay skills ni plugins registrados. Agrégalos en las secciones <a href="#/skills">Skills</a> y <a href="#/plugins">Plugins</a>.</p>
+        ) : (
+          <div className="grupos-kits">
+            {(['skill', 'plugin'] as const).map((t) => {
+              const delTipo = kits.filter((k) => k.tipo === t)
+              if (delTipo.length === 0) return null
+              return (
+                <fieldset key={t} className="grupo-kits">
+                  <legend>{ETIQUETA_TIPO_KIT_PLURAL[t]}</legend>
+                  {delTipo.map((k) => (
+                    <label key={k.id} className="check">
+                      <input
+                        type="checkbox"
+                        checked={b.requiere.includes(k.id)}
+                        disabled={!b.requiere.includes(k.id) && b.requiere.length >= 10}
+                        onChange={(e) => set('requiere', e.target.checked ? [...b.requiere, k.id] : b.requiere.filter((x) => x !== k.id))}
+                      />
+                      {k.nombre} <span className="sutil pequeno">· {k.plataformas.join(', ')}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )
+            })}
+          </div>
+        )}
       </section>
 
       <section className="panel">

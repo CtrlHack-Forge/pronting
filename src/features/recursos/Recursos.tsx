@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
-import type { Prompt, Recurso } from '../../../schema/prompt.schema.ts'
-import { borrarArchivo, subirArchivo, TIPOS_ACEPTADOS, vistaPrevia, type Vista } from '../../lib/api.ts'
-import { crearRecurso, eliminarRecurso, escucharRecursos, guardarPrompt } from '../../lib/repo.ts'
+import type { Recurso } from '../../../schema/prompt.schema.ts'
+import { borrarArchivo, EXT_ACEPTADAS, subirArchivo, TIPOS_ACEPTADOS, vistaPrevia, type Vista } from '../../lib/api.ts'
+import { crearRecurso, eliminarRecurso, escucharRecursos, guardar, type Coleccion } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 
 const ETIQUETA_PROVEEDOR: Record<string, string> = {
@@ -21,7 +21,26 @@ interface Subida {
   error?: string
 }
 
-export function Recursos({ promptId, prompt }: { promptId: string; prompt: Prompt }) {
+export function tamanoLegible(b: number | null): string {
+  if (!b) return ''
+  if (b < 1024) return `${b} B`
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`
+  return `${(b / 1024 / 1024).toFixed(1)} MB`
+}
+
+interface Dueno {
+  id: string
+  version: number
+  portada: string | null
+}
+
+/**
+ * Referencias (imágenes, videos, links) y, si conAdjuntos, archivos descargables
+ * de un prompt o de una skill/plugin.
+ */
+export function Recursos({ col, dueno, conAdjuntos = false }: { col: Coleccion; dueno: Dueno; conAdjuntos?: boolean }) {
+  const promptId = dueno.id
+  const prompt = dueno
   const { autor, esAdmin } = useMiembro()
   const [recursos, setRecursos] = useState<Recurso[] | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
@@ -29,18 +48,19 @@ export function Recursos({ promptId, prompt }: { promptId: string; prompt: Promp
   const [arrastrando, setArrastrando] = useState(false)
   const [visor, setVisor] = useState<Recurso | null>(null)
   const inputArchivo = useRef<HTMLInputElement>(null)
+  const inputAdjunto = useRef<HTMLInputElement>(null)
 
-  useEffect(() => escucharRecursos(promptId, setRecursos, (e) => setErrorCarga(e.message)), [promptId])
+  useEffect(() => escucharRecursos(col, promptId, setRecursos, (e) => setErrorCarga(e.message)), [col, promptId])
 
   async function ponerPortada(url: string | null) {
     try {
-      await guardarPrompt(promptId, prompt.version, { portada: url }, autor)
+      await guardar(col, promptId, prompt.version, { portada: url }, autor)
     } catch (e) {
       alert((e as Error).message)
     }
   }
 
-  async function subir(archivos: FileList | File[]) {
+  async function subir(archivos: FileList | File[], modo: 'medio' | 'adjunto' = 'medio') {
     const lista = [...archivos]
     if (lista.length === 0) return
     setSubidas((s) => [...s, ...lista.map((f) => ({ nombre: f.name, pct: 0 }))])
@@ -49,15 +69,16 @@ export function Recursos({ promptId, prompt }: { promptId: string; prompt: Promp
       const actualizar = (cambio: Partial<Subida>) =>
         setSubidas((s) => s.map((x) => (x.nombre === f.name ? { ...x, ...cambio } : x)))
       try {
-        const r = await subirArchivo(promptId, f, (pct) => actualizar({ pct }))
+        const r = await subirArchivo(col, promptId, f, modo, (pct) => actualizar({ pct }))
         await crearRecurso(
+          col,
           promptId,
-          { tipo: r.tipo, url: r.url, key: r.key, thumb: r.tipo === 'imagen' ? r.url : null, titulo: f.name, autor: null, proveedor: 'archivo', embed: null, nota: '' },
+          { tipo: r.tipo, url: r.url, key: r.key, thumb: r.tipo === 'imagen' ? r.url : null, titulo: r.nombre ?? f.name, autor: null, proveedor: 'archivo', embed: null, nota: '', tamano: r.tamano },
           autor,
         )
         if (!portadaPuesta && r.tipo === 'imagen') {
           portadaPuesta = true
-          await guardarPrompt(promptId, prompt.version, { portada: r.url }, autor).catch(() => {})
+          await guardar(col, promptId, prompt.version, { portada: r.url }, autor).catch(() => {})
         }
         setSubidas((s) => s.filter((x) => x.nombre !== f.name))
       } catch (e) {
@@ -70,7 +91,7 @@ export function Recursos({ promptId, prompt }: { promptId: string; prompt: Promp
     if (!confirm(`¿Eliminar "${r.titulo}"?`)) return
     try {
       if (r.key) await borrarArchivo(r.key)
-      await eliminarRecurso(promptId, r.id)
+      await eliminarRecurso(col, promptId, r.id)
       const imagen = r.thumb ?? r.url
       if (prompt.portada && prompt.portada === imagen) await ponerPortada(null)
     } catch (e) {
@@ -81,14 +102,38 @@ export function Recursos({ promptId, prompt }: { promptId: string; prompt: Promp
   function soltar(e: DragEvent) {
     e.preventDefault()
     setArrastrando(false)
-    if (e.dataTransfer.files.length) void subir(e.dataTransfer.files)
+    if (!e.dataTransfer.files.length) return
+    // Lo que no es imagen/video va como adjunto (si esta sección los admite).
+    const medios = [...e.dataTransfer.files].filter((f) => TIPOS_ACEPTADOS.includes(f.type) && f.type !== '')
+    const otros = [...e.dataTransfer.files].filter((f) => !medios.includes(f))
+    if (medios.length) void subir(medios)
+    if (otros.length && conAdjuntos) void subir(otros, 'adjunto')
   }
+
+  const adjuntos = recursos?.filter((r) => r.tipo === 'archivo') ?? []
+  const referencias = recursos?.filter((r) => r.tipo !== 'archivo') ?? null
 
   return (
     <section className="panel recursos" aria-labelledby="t-recursos">
       <div className="panel-cabecera">
-        <h2 id="t-recursos">Referencias y ejemplos</h2>
+        <h2 id="t-recursos">{conAdjuntos ? 'Archivos y referencias' : 'Referencias y ejemplos'}</h2>
         <div className="acciones">
+          {conAdjuntos && (
+            <>
+              <button className="btn btn-principal" onClick={() => inputAdjunto.current?.click()}>Adjuntar archivo</button>
+              <input
+                ref={inputAdjunto}
+                type="file"
+                multiple
+                accept={EXT_ACEPTADAS}
+                hidden
+                onChange={(e) => {
+                  if (e.target.files) void subir(e.target.files, 'adjunto')
+                  e.target.value = ''
+                }}
+              />
+            </>
+          )}
           <button className="btn" onClick={() => inputArchivo.current?.click()}>Subir imagen o video</button>
           <input
             ref={inputArchivo}
@@ -104,7 +149,34 @@ export function Recursos({ promptId, prompt }: { promptId: string; prompt: Promp
         </div>
       </div>
 
-      <AgregarLink promptId={promptId} />
+      {conAdjuntos && (
+        <div className="adjuntos">
+          <h3>Para descargar</h3>
+          {adjuntos.length === 0 ? (
+            <p className="sutil pequeno">
+              Sin archivos todavía. Adjunta el paquete de la skill o del plugin ({EXT_ACEPTADAS.replace(/,/g, ' ')}), hasta 95 MB.
+            </p>
+          ) : (
+            <ul className="lista-adjuntos">
+              {adjuntos.map((a) => (
+                <li key={a.id}>
+                  <span className="adjunto-icono" aria-hidden="true">⬇</span>
+                  <div className="adjunto-info">
+                    <a href={a.url} download={a.titulo} className="adjunto-nombre">{a.titulo}</a>
+                    <span className="sutil pequeno">{tamanoLegible(a.tamano)} · subido por {a.creadoPor?.nombre}</span>
+                  </div>
+                  <a className="btn" href={a.url} download={a.titulo}>Descargar</a>
+                  {(esAdmin || a.creadoPor?.uid === autor.uid) && (
+                    <button className="btn-icono peligro" onClick={() => eliminar(a)} aria-label={`Eliminar ${a.titulo}`}>✕</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <AgregarLink col={col} promptId={promptId} />
 
       <div
         className={`zona-drop ${arrastrando ? 'activa' : ''}`}
@@ -134,16 +206,18 @@ export function Recursos({ promptId, prompt }: { promptId: string; prompt: Promp
         )}
 
         {errorCarga && <p className="aviso">No se pudieron cargar los recursos: {errorCarga}</p>}
-        {recursos === null && !errorCarga && <p className="sutil">Cargando…</p>}
-        {recursos?.length === 0 && (
+        {referencias === null && !errorCarga && <p className="sutil">Cargando…</p>}
+        {referencias?.length === 0 && (
           <p className="sutil vacio-recursos">
-            Arrastra aquí imágenes o videos de resultados, o pega un link de TikTok, YouTube o Instagram como referencia.
+            {conAdjuntos
+              ? 'Arrastra aquí capturas o videos de la skill/plugin funcionando, o pega un link de un tutorial.'
+              : 'Arrastra aquí imágenes o videos de resultados, o pega un link de TikTok, YouTube o Instagram como referencia.'}
           </p>
         )}
 
-        {recursos && recursos.length > 0 && (
+        {referencias && referencias.length > 0 && (
           <ul className="galeria-recursos">
-            {recursos.map((r) => {
+            {referencias.map((r) => {
               const imagen = r.tipo === 'imagen' ? r.url : r.thumb
               const puedeBorrar = esAdmin || r.creadoPor?.uid === autor.uid
               return (
@@ -184,7 +258,7 @@ export function Recursos({ promptId, prompt }: { promptId: string; prompt: Promp
   )
 }
 
-function AgregarLink({ promptId }: { promptId: string }) {
+function AgregarLink({ col, promptId }: { col: Coleccion; promptId: string }) {
   const { autor } = useMiembro()
   const [url, setUrl] = useState('')
   const [vista, setVista] = useState<Vista | null>(null)
@@ -214,8 +288,9 @@ function AgregarLink({ promptId }: { promptId: string }) {
     setEstado('guardando')
     try {
       await crearRecurso(
+        col,
         promptId,
-        { tipo: 'link', url: vista.url, key: keyDeMedia(vista.thumb), thumb: vista.thumb, titulo: titulo.trim() || vista.titulo, autor: vista.autor, proveedor: vista.proveedor, embed: vista.embed, nota: nota.trim() },
+        { tipo: 'link', url: vista.url, key: keyDeMedia(vista.thumb), thumb: vista.thumb, titulo: titulo.trim() || vista.titulo, autor: vista.autor, proveedor: vista.proveedor, embed: vista.embed, nota: nota.trim(), tamano: null },
         autor,
       )
       setUrl('')
