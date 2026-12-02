@@ -25,7 +25,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       // Escucha en vivo: si un admin te quita o te cambia el rol, se refleja al momento.
       cortarMiembro = onSnapshot(
         doc(db, 'miembros', email),
+        // Con metadata: así sabemos si la fila ya está confirmada por el servidor.
+        { includeMetadataChanges: true },
         (snap) => {
+          // Recién canjeada una invitación, la fila existe solo en local hasta que el servidor la confirma.
+          // Si entráramos ya, Firestore rechazaría las lecturas del catálogo (todavía no somos miembro allá).
+          if (snap.metadata.hasPendingWrites) return
           if (!snap.exists()) return setEstado({ tipo: 'sin-acceso', usuario })
           const d = snap.data()
           setEstado({ tipo: 'dentro', usuario, rol: d.rol === 'admin' ? 'admin' : 'miembro', nombre: d.nombre || usuario.displayName || email })
