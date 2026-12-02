@@ -98,7 +98,7 @@ service cloud.firestore {
     // ---------- Prompts ----------
     function promptValido(d) {
       return d.keys().hasOnly(['titulo', 'descripcion', 'categoria', 'tags', 'herramientas', 'estado',
-                               'variables', 'partes', 'notas', 'requiere', 'version', 'portada',
+                               'variables', 'partes', 'notas', 'requiere', 'vista', 'version', 'portada',
                                'creadoPor', 'actualizadoPor', 'creadoEn', 'actualizadoEn'])
         && d.titulo is string && d.titulo.size() >= 3 && d.titulo.size() <= 120
         && d.descripcion is string && d.descripcion.size() <= 200
@@ -111,6 +111,7 @@ service cloud.firestore {
         && d.partes is list && d.partes.size() >= 1 && d.partes.size() <= 10
         && d.notas is string && d.notas.size() <= 5000
         && (!('requiere' in d) || (d.requiere is list && d.requiere.size() <= 10))
+        && (!('vista' in d) || d.vista in ['texto', 'codigo'])
         && d.version is int
         && soyAutor(d.actualizadoPor)
         && d.actualizadoEn == request.time;

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ESTADOS, HERRAMIENTAS_SUGERIDAS, TAGS_SUGERIDOS } from '../../../schema/constantes.ts'
+import { ESTADOS, HERRAMIENTAS_SUGERIDAS, TAGS_SUGERIDOS, VISTAS } from '../../../schema/constantes.ts'
 import { SelectorChips } from '../../components/SelectorChips.tsx'
 import { PromptDatosSchema, VAR_RE, type Kit, type Prompt, type PromptDatos, type Variable } from '../../../schema/prompt.schema.ts'
-import { ETIQUETA_ESTADO, ETIQUETA_TIPO_KIT_PLURAL, unicos, useCategorias } from '../../lib/datos.ts'
+import { ETIQUETA_ESTADO, ETIQUETA_TIPO_KIT_PLURAL, ETIQUETA_VISTA, unicos, useCategorias } from '../../lib/datos.ts'
 import { ConflictoVersion, crearPrompt, guardarPrompt } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 import { irA } from '../../lib/useRuta.ts'
@@ -31,6 +31,7 @@ interface Borrador {
   partes: { uid: number; titulo: string; cuerpo: string }[]
   notas: string
   requiere: string[]
+  vista: PromptDatos['vista']
 }
 
 let contador = 0
@@ -55,6 +56,7 @@ function desdePrompt(p?: Prompt): Borrador {
       partes: [{ uid: nuevoUid(), titulo: 'Prompt', cuerpo: '' }],
       notas: '',
       requiere: [],
+      vista: 'texto',
     }
   }
   return {
@@ -78,6 +80,7 @@ function desdePrompt(p?: Prompt): Borrador {
     partes: p.partes.map((x) => ({ uid: nuevoUid(), ...x })),
     notas: p.notas,
     requiere: [...p.requiere],
+    vista: p.vista,
   }
 }
 
@@ -105,6 +108,7 @@ function aDatos(b: Borrador): unknown {
     partes: b.partes.map(({ titulo, cuerpo }) => ({ titulo, cuerpo })),
     notas: b.notas.trim(),
     requiere: b.requiere,
+    vista: b.vista,
   }
 }
 
@@ -254,6 +258,13 @@ export function Editor({ prompt, kits = [], prompts = [] }: { prompt?: Prompt; k
               {ESTADOS.map((s) => <option key={s} value={s}>{ETIQUETA_ESTADO[s]}</option>)}
             </select>
             <small className="sutil">Probado = funcionó 3+ veces. Listo = probado y con ejemplos subidos.</small>
+          </div>
+          <div className="campo">
+            <label htmlFor="e-vista">Vista previa</label>
+            <select id="e-vista" value={b.vista} onChange={(e) => set('vista', e.target.value as Borrador['vista'])}>
+              {VISTAS.map((v) => <option key={v} value={v}>{ETIQUETA_VISTA[v]}</option>)}
+            </select>
+            <small className="sutil">Código: para prompts técnicos o en Markdown (Claude Code, Cursor…). Se ve como editor con números de línea.</small>
           </div>
           <div className="campo span-2">
             <SelectorChips

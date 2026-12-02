@@ -5,7 +5,7 @@ import { eliminarPrompt } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 import { Recursos } from '../recursos/Recursos.tsx'
 import { almacen } from '../../lib/almacen.ts'
-import { faltantes, rellenar, segmentar, variablesDe, type Valores } from '../../lib/plantilla.ts'
+import { faltantes, rellenar, segmentar, variablesDe, type Segmento, type Valores } from '../../lib/plantilla.ts'
 import { irA } from '../../lib/useRuta.ts'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 
@@ -132,17 +132,21 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
             </p>
           )}
 
-          <pre className="preview">
-            {segmentar(parte.cuerpo, prompt, valores).map((s, i) =>
-              s.tipo === 'texto' ? (
-                s.texto
-              ) : (
-                <mark key={i} className={s.vacio ? 'var vacia' : 'var'} title={s.key}>
-                  {s.valor}
-                </mark>
-              ),
-            )}
-          </pre>
+          {prompt.vista === 'codigo' ? (
+            <VistaCodigo segmentos={segmentar(parte.cuerpo, prompt, valores)} />
+          ) : (
+            <pre className="preview">
+              {segmentar(parte.cuerpo, prompt, valores).map((s, i) =>
+                s.tipo === 'texto' ? (
+                  s.texto
+                ) : (
+                  <mark key={i} className={s.vacio ? 'var vacia' : 'var'} title={s.key}>
+                    {s.valor}
+                  </mark>
+                ),
+              )}
+            </pre>
+          )}
         </section>
       </div>
 
@@ -180,6 +184,60 @@ function Campo({ v, valor, onChange, atenuado }: { v: Variable; valor: string; o
         <input id={id} type={v.tipo === 'numero' ? 'number' : 'text'} value={valor} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       )}
       {v.ayuda && <small className="sutil">{v.ayuda}</small>}
+    </div>
+  )
+}
+
+type Trozo = { texto: string; var?: { key: string; vacio: boolean } }
+
+/** Parte los segmentos en líneas (una variable puede traer saltos de línea). */
+function enLineas(segmentos: Segmento[]): Trozo[][] {
+  const lineas: Trozo[][] = [[]]
+  for (const s of segmentos) {
+    const texto = s.tipo === 'texto' ? s.texto : s.valor
+    texto.split('\n').forEach((pedazo, i) => {
+      if (i > 0) lineas.push([])
+      if (pedazo) lineas[lineas.length - 1].push(s.tipo === 'texto' ? { texto: pedazo } : { texto: pedazo, var: { key: s.key, vacio: s.vacio } })
+    })
+  }
+  return lineas
+}
+
+/** Clase de resaltado Markdown según cómo empieza la línea. */
+function claseLinea(linea: Trozo[]): string {
+  const inicio = linea[0] && !linea[0].var ? linea[0].texto : ''
+  if (/^#{1,6}\s/.test(inicio)) return 'md-titulo'
+  if (/^\s*([-*+]|\d+[.)])\s/.test(inicio)) return 'md-lista'
+  if (/^\s*>/.test(inicio)) return 'md-cita'
+  if (/^\s*(```|<!--)/.test(inicio)) return 'md-meta'
+  return ''
+}
+
+/** Vista previa estilo editor: números de línea y resaltado ligero de Markdown. */
+function VistaCodigo({ segmentos }: { segmentos: Segmento[] }) {
+  const lineas = enLineas(segmentos)
+  return (
+    <div className="codigo" role="region" aria-label="Vista previa en código">
+      <div className="codigo-barra" aria-hidden="true">
+        <span className="codigo-puntos"><i /><i /><i /></span>
+        <span>prompt.md · {lineas.length} líneas</span>
+      </div>
+      <pre className="codigo-cuerpo">
+        <code>
+          {lineas.map((l, i) => (
+            <span key={i} className={`codigo-linea ${claseLinea(l)}`}>
+              {l.map((t, j) =>
+                t.var ? (
+                  <mark key={j} className={t.var.vacio ? 'var vacia' : 'var'} title={t.var.key}>{t.texto}</mark>
+                ) : (
+                  t.texto
+                ),
+              )}
+              {'\n'}
+            </span>
+          ))}
+        </code>
+      </pre>
     </div>
   )
 }

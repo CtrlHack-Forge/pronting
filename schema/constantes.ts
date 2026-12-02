@@ -9,6 +9,10 @@ export const COLORES_CATEGORIA = 8
 /** Vencimientos posibles de un link de invitación, en días. */
 export const DIAS_INVITACION = [1, 7, 30] as const
 
+/** Cómo se muestra la vista previa: texto normal o bloque de código (prompts técnicos, Markdown para Claude Code…). */
+export const VISTAS = ['texto', 'codigo'] as const
+export type Vista = (typeof VISTAS)[number]
+
 export const ESTADOS = ['borrador', 'probado', 'listo'] as const
 export type Estado = (typeof ESTADOS)[number]
 

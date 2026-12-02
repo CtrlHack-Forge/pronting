@@ -55,6 +55,7 @@ export function useCategoriasCreadas(): Carga<CategoriaDoc[]> {
   return c
 }
 
+export const ETIQUETA_VISTA = { texto: 'Texto', codigo: 'Código' } as const
 export const ETIQUETA_ESTADO = { borrador: 'Borrador', probado: 'Probado', listo: 'Listo' } as const
 export const ETIQUETA_TIPO_KIT = { skill: 'Skill', plugin: 'Plugin' } as const
 export const ETIQUETA_TIPO_KIT_PLURAL = { skill: 'Skills', plugin: 'Plugins' } as const

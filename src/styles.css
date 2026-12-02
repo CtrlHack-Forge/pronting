@@ -30,6 +30,9 @@
   --cat-0: #b91c1c; --cat-1: #a16207; --cat-2: #15803d; --cat-3: #0e7490;
   --cat-4: #4338ca; --cat-5: #a21caf; --cat-6: #be185d; --cat-7: #57534e;
   --c-plugin: #9a3412;
+  /* Vista previa en código: editor oscuro en ambos temas */
+  --codigo-bg: #16161d; --codigo-barra: #1f1f28; --codigo-texto: #e6e6ee; --codigo-sutil: #8b8b99;
+  --codigo-titulo: #ffb46b; --codigo-lista: #8ab4ff; --codigo-cita: #a6e3a1; --codigo-var: #3b3470; --codigo-var-vacia: #5a2328;
 
   --radio: 10px;
   --radio-sm: 6px;
@@ -360,3 +363,18 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .contenedor > .panel + .panel { margin-top: var(--esp-4); }
 .etiqueta-campo { font-size: 0.88rem; font-weight: 600; }
 .aviso-global { max-width: 1180px; margin: var(--esp-3) auto 0; }
+
+/* ---------- Vista previa en código ---------- */
+.codigo { border-radius: var(--radio-sm); overflow: hidden; background: var(--codigo-bg); color: var(--codigo-texto); border: 1px solid var(--borde); }
+.codigo-barra { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--codigo-barra); color: var(--codigo-sutil); font: 0.78rem var(--mono); }
+.codigo-puntos { display: inline-flex; gap: 6px; }
+.codigo-puntos i { width: 9px; height: 9px; border-radius: 50%; background: var(--codigo-sutil); opacity: 0.5; }
+.codigo-cuerpo { margin: 0; max-height: 70vh; overflow: auto; padding: var(--esp-3) 0; font: 0.84rem/1.6 var(--mono); counter-reset: linea; tab-size: 2; }
+.codigo-cuerpo code { font: inherit; display: block; }
+.codigo-linea { display: block; padding: 0 var(--esp-4) 0 calc(3.2em + var(--esp-3)); position: relative; white-space: pre-wrap; word-wrap: break-word; min-height: 1.6em; }
+.codigo-linea::before { counter-increment: linea; content: counter(linea); position: absolute; left: 0; width: 2.6em; text-align: right; color: var(--codigo-sutil); user-select: none; }
+.codigo-linea.md-titulo { color: var(--codigo-titulo); font-weight: 600; }
+.codigo-linea.md-cita { color: var(--codigo-cita); }
+.codigo-linea.md-meta { color: var(--codigo-sutil); }
+.codigo .var { background: var(--codigo-var); color: var(--codigo-texto); }
+.codigo .var.vacia { background: var(--codigo-var-vacia); color: var(--codigo-texto); }

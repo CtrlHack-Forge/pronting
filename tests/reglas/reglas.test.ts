@@ -82,6 +82,8 @@ test('crear: rechaza datos inválidos, autor ajeno e id raro', async () => {
   await assertFails(setDoc(doc(ctx(MIEMBRO), 'prompts', 'malo'), prompt(MIEMBRO, { campoExtra: 1 })))
   await assertFails(setDoc(doc(ctx(MIEMBRO), 'prompts', 'Mal_ID'), prompt(MIEMBRO)))
   await assertFails(setDoc(doc(ctx(MIEMBRO), 'prompts', 'malo'), prompt(MIEMBRO, { partes: [] })))
+  await assertSucceeds(setDoc(doc(ctx(MIEMBRO), 'prompts', 'en-codigo'), prompt(MIEMBRO, { vista: 'codigo' })))
+  await assertFails(setDoc(doc(ctx(MIEMBRO), 'prompts', 'malo'), prompt(MIEMBRO, { vista: 'html' })))
 })
 
 test('editar: la versión tiene que subir de a uno (evita pisar cambios)', async () => {

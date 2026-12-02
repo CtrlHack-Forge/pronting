@@ -57,6 +57,7 @@ function aPrompt(id: string, d: DocumentData): Prompt {
     partes: d.partes ?? [],
     notas: d.notas ?? '',
     requiere: d.requiere ?? [],
+    vista: d.vista === 'codigo' ? 'codigo' : 'texto',
     ...meta(d),
   }
 }

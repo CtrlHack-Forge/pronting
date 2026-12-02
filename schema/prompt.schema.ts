@@ -7,7 +7,7 @@ import { z } from 'zod'
  * Las reglas de firestore.rules repiten los límites básicos: si cambias algo aquí, revísalas.
  */
 
-import { ESTADOS, ID_RE, ORIGENES_KIT, ROLES, TIPOS_KIT, TIPOS_RECURSO, VAR_RE } from './constantes.ts'
+import { ESTADOS, VISTAS, ID_RE, ORIGENES_KIT, ROLES, TIPOS_KIT, TIPOS_RECURSO, VAR_RE } from './constantes.ts'
 export { CATEGORIAS, ESTADOS, ID_RE, ORIGENES_KIT, ROLES, TIPOS_KIT, TIPOS_RECURSO, VAR_RE, type Categoria, type Estado, type OrigenKit, type TipoKit } from './constantes.ts'
 
 export const VariableSchema = z
@@ -42,6 +42,8 @@ export const PromptDatosSchema = z
     variables: z.array(VariableSchema).max(30).default([]),
     partes: z.array(ParteSchema).min(1, 'el prompt necesita al menos un paso').max(10),
     notas: z.string().max(5000).default(''),
+    /** vista previa como texto o como bloque de código */
+    vista: z.enum(VISTAS).default('texto'),
     /** ids de skills/plugins (colección kits) que este prompt necesita */
     requiere: z.array(z.string().regex(ID_RE)).max(10).default([]),
   })
