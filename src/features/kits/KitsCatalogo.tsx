@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import Fuse from 'fuse.js'
 import { ESTADOS, ORIGENES_KIT, type TipoKit } from '../../../schema/constantes.ts'
 import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
 import { ETIQUETA_ESTADO, ETIQUETA_ORIGEN, ETIQUETA_TIPO_KIT, ETIQUETA_TIPO_KIT_PLURAL, unicos } from '../../lib/datos.ts'
 import { irA } from '../../lib/useRuta.ts'
 import { escalon, seguirCursor } from '../../lib/motion.ts'
+import { TarjetaRecurso } from '../../components/TarjetaRecurso.tsx'
+import { BarraExplorar, EstadoVacio, ordenar, useExplorar } from '../../components/Explorar.tsx'
+import { Icono } from '../../components/Icono.tsx'
 
 const INTRO: Record<TipoKit, string> = {
   skill: 'Instrucciones empaquetadas (SKILL.md y archivos) que le enseñan a una IA a hacer una tarea de forma repetible.',
@@ -17,6 +20,8 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
   const [plataforma, setPlataforma] = useState('')
   const [origen, setOrigen] = useState('')
   const [estado, setEstado] = useState('')
+  const ex = useExplorar(`kits-${tipo}`)
+  const idFiltros = useId()
 
   const fuse = useMemo(
     () =>
@@ -41,9 +46,11 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
   }, [prompts])
 
   const base = q.trim() ? fuse.search(q.trim()).map((r) => r.item) : delTipo
-  const lista = base.filter(
+  const coinciden = base.filter(
     (k) => (!plataforma || k.plataformas.includes(plataforma)) && (!origen || k.origen === origen) && (!estado || k.estado === estado),
   )
+  const lista = q.trim() ? coinciden : ordenar(coinciden, ex.orden, (k) => k.nombre)
+  const activos = [plataforma, origen, estado].filter(Boolean).length
 
   return (
     <main className="contenedor">
@@ -53,12 +60,17 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
           <p className="sutil">{INTRO[tipo]}</p>
         </div>
         <div className="acciones">
-          <input className="buscador" type="search" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Buscar ${ETIQUETA_TIPO_KIT_PLURAL[tipo].toLowerCase()}`} />
-          <button className="btn btn-principal" onClick={() => irA.nuevoKit(tipo)}>+ {ETIQUETA_TIPO_KIT[tipo]}</button>
+          <label className="buscador-caja">
+            <Icono nombre="buscar" tamano={18} />
+            <input className="buscador" type="search" placeholder="Buscar por nombre, tag o plataforma" value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Buscar ${ETIQUETA_TIPO_KIT_PLURAL[tipo].toLowerCase()}`} />
+          </label>
+          <button className="btn btn-principal" onClick={() => irA.nuevoKit(tipo)}><Icono nombre="mas" tamano={18} /> {ETIQUETA_TIPO_KIT[tipo]}</button>
         </div>
       </header>
 
-      <div className="filtros">
+      <BarraExplorar ex={ex} total={delTipo.length} mostrados={lista.length} activos={activos} buscando={Boolean(q.trim())} idFiltros={idFiltros} />
+
+      <div className={`filtros ${ex.filtrosAbiertos ? 'abiertos' : ''}`} id={idFiltros}>
         <select value={plataforma} onChange={(e) => setPlataforma(e.target.value)} aria-label="Plataforma">
           <option value="">Cualquier plataforma</option>
           {plataformas.map((p) => <option key={p}>{p}</option>)}
@@ -71,41 +83,41 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
           <option value="">Cualquier estado</option>
           {ESTADOS.map((s) => <option key={s} value={s}>{ETIQUETA_ESTADO[s]}</option>)}
         </select>
+        {activos > 0 && (
+          <button className="btn-link" onClick={() => { setPlataforma(''); setOrigen(''); setEstado('') }}>Limpiar</button>
+        )}
       </div>
 
       {delTipo.length === 0 ? (
-        <div className="vacio">
-          <p>Todavía no hay {ETIQUETA_TIPO_KIT_PLURAL[tipo].toLowerCase()} registrados.</p>
+        <EstadoVacio titulo={`Todavía no hay ${ETIQUETA_TIPO_KIT_PLURAL[tipo].toLowerCase()}`} texto="Registra el primero con su instalación y su contenido.">
           <button className="btn btn-principal" onClick={() => irA.nuevoKit(tipo)}>Registrar el primero</button>
-        </div>
+        </EstadoVacio>
       ) : lista.length === 0 ? (
-        <p className="vacio">Nada coincide. Prueba con menos filtros.</p>
+        <EstadoVacio titulo="Nada coincide" texto="Prueba con otra búsqueda o quita algunos filtros." />
       ) : (
-        <ul className="grilla" onPointerMove={seguirCursor}>
-          {lista.map((k, i) => (
-            <li key={k.id} className="tarjeta" style={escalon(i)}>
-              <a href={`#/k/${k.id}`} className="tarjeta-link" onClick={(e) => { e.preventDefault(); irA.kit(k.id) }}>
-                {k.portada ? (
-                  <img className="miniatura" src={k.portada} alt="" loading="lazy" />
-                ) : (
-                  <div className={`miniatura miniatura-vacia kit-${k.tipo}`}>{ETIQUETA_TIPO_KIT[k.tipo]}</div>
-                )}
-                <div className="tarjeta-cuerpo">
-                  <div className="meta">
-                    <span className={`etiqueta kit-${k.tipo}`}>{ETIQUETA_TIPO_KIT[k.tipo]}</span>
-                    <span className="estado">{ETIQUETA_ORIGEN[k.origen]}</span>
-                    <span className={`estado estado-${k.estado}`}>{ETIQUETA_ESTADO[k.estado]}</span>
-                  </div>
-                  <h2>{k.nombre}</h2>
-                  <p>{k.descripcion}</p>
-                  <p className="sutil pequeno">
-                    {k.plataformas.join(' · ')}
-                    {usos.get(k.id) ? ` · usado en ${usos.get(k.id)} prompt${usos.get(k.id)! > 1 ? 's' : ''}` : ''}
-                  </p>
-                </div>
-              </a>
-            </li>
-          ))}
+        <ul className={`grilla ${ex.vista === 'lista' ? 'grilla-lista' : ''}`} onPointerMove={seguirCursor}>
+          {lista.map((k, i) => {
+            const n = usos.get(k.id) ?? 0
+            return (
+              <TarjetaRecurso
+                key={k.id}
+                tipo={k.tipo}
+                href={`#/k/${k.id}`}
+                onAbrir={() => irA.kit(k.id)}
+                titulo={k.nombre}
+                descripcion={k.descripcion}
+                claseColor={`kit-${k.tipo}`}
+                categoria={ETIQUETA_ORIGEN[k.origen]}
+                estado={{ clase: `estado-${k.estado}`, etiqueta: ETIQUETA_ESTADO[k.estado] }}
+                plataformas={k.plataformas}
+                version={k.version}
+                actualizadoEn={k.actualizadoEn}
+                portada={k.portada}
+                extra={[n ? `usado en ${n} prompt${n > 1 ? 's' : ''}` : '']}
+                style={escalon(i)}
+              />
+            )
+          })}
         </ul>
       )}
     </main>

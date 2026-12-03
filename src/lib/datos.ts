@@ -101,3 +101,15 @@ export function useKits(): Carga<Kit[]> {
 export function fechaCorta(d: Date): string {
   return d.toLocaleDateString('es-BO', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+const relativo = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
+/** "hace 5 minutos", "ayer", "hace 3 días"; pasado un mes, la fecha corta. */
+export function haceCuanto(d: Date, ahora = Date.now()): string {
+  const min = Math.round((d.getTime() - ahora) / 60000)
+  if (min > -60) return relativo.format(Math.min(min, 0), 'minute')
+  const h = Math.round(min / 60)
+  if (h > -24) return relativo.format(h, 'hour')
+  const dias = Math.round(h / 24)
+  if (dias > -30) return relativo.format(dias, 'day')
+  return fechaCorta(d)
+}

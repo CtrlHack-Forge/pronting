@@ -1,17 +1,9 @@
 import { useRef } from 'react'
 import type { Kit, Prompt } from '../../schema/prompt.schema.ts'
+import { haceCuanto } from '../lib/datos.ts'
 import { useNovedades } from '../lib/novedades.ts'
 import { useDesplegable } from '../lib/useDesplegable.ts'
 import { Icono } from './Icono.tsx'
-
-const hace = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
-function tiempo(d: Date): string {
-  const min = Math.round((d.getTime() - Date.now()) / 60000)
-  if (min > -60) return hace.format(min, 'minute')
-  const h = Math.round(min / 60)
-  if (h > -24) return hace.format(h, 'hour')
-  return hace.format(Math.round(h / 24), 'day')
-}
 
 /** Campana de la barra: lo que otros subieron o actualizaron desde tu última visita. */
 export function Novedades({ prompts, kits, listo, uid }: { prompts: Prompt[]; kits: Kit[]; listo: boolean; uid: string }) {
@@ -52,7 +44,7 @@ export function Novedades({ prompts, kits, listo, uid }: { prompts: Prompt[]; ki
                   </span>
                   <span className="novedades-titulo">{x.titulo}</span>
                   <span className="pequeno sutil">
-                    {x.autor} · <time dateTime={x.fecha.toISOString()}>{tiempo(x.fecha)}</time>
+                    {x.autor} · <time dateTime={x.fecha.toISOString()}>{haceCuanto(x.fecha)}</time>
                   </span>
                 </a>
               </li>

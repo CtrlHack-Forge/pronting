@@ -26,4 +26,7 @@ export const almacen = {
   guardarValores: (id: string, v: Record<string, string>) => escribir(`valores:${id}`, v),
   favoritos: () => leer<string[]>('favoritos', []),
   guardarFavoritos: (ids: string[]) => escribir('favoritos', ids),
+  /** Preferencias de exploración (cuadrícula/lista, orden) por catálogo. */
+  preferencia: <T extends string>(clave: string, porDefecto: T) => leer<T>(`pref:${clave}`, porDefecto),
+  guardarPreferencia: (clave: string, valor: string) => escribir(`pref:${clave}`, valor),
 }

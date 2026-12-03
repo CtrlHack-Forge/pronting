@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Fuse from 'fuse.js'
 import { ESTADOS } from '../../../schema/constantes.ts'
 import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
@@ -6,6 +6,9 @@ import { ETIQUETA_ESTADO, unicos, useCategorias } from '../../lib/datos.ts'
 import { almacen } from '../../lib/almacen.ts'
 import { irA } from '../../lib/useRuta.ts'
 import { escalon, seguirCursor } from '../../lib/motion.ts'
+import { TarjetaRecurso } from '../../components/TarjetaRecurso.tsx'
+import { BarraExplorar, EstadoVacio, ordenar, useExplorar } from '../../components/Explorar.tsx'
+import { Icono } from '../../components/Icono.tsx'
 
 export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; kits?: Kit[] }) {
   const [kit, setKit] = useState('')
@@ -36,6 +39,8 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
   const [soloFav, setSoloFav] = useState(false)
   const [favs, setFavs] = useState<string[]>(() => almacen.favoritos())
   const buscador = useRef<HTMLInputElement>(null)
+  const ex = useExplorar('prompts')
+  const idFiltros = useId()
 
   // "/" enfoca el buscador
   useEffect(() => {
@@ -51,7 +56,7 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
 
   const base = useMemo(() => (q.trim() ? fuse.search(q.trim()).map((r) => r.item) : PROMPTS), [q, fuse, PROMPTS])
 
-  const filtrados = base.filter(
+  const coinciden = base.filter(
     (p) =>
       (!cat || p.categoria === cat) &&
       (!herr || p.herramientas.includes(herr)) &&
@@ -60,6 +65,9 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
       (!kit || (kit === '__ninguno' ? p.requiere.length === 0 : p.requiere.includes(kit))) &&
       (!soloFav || favs.includes(p.id)),
   )
+
+  const filtrados = q.trim() ? coinciden : ordenar(coinciden, ex.orden, (p) => p.titulo)
+  const activos = [herr, tag, estado, soloFav, kit].filter(Boolean).length
 
   const conteo = (c: string) => base.filter((p) => p.categoria === c).length
 
@@ -78,15 +86,20 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
           <h1>Prompts</h1>
           <p className="sutil">{PROMPTS.length} prompts listos para rellenar y copiar</p>
         </div>
-        <input
-          ref={buscador}
-          className="buscador"
-          type="search"
-          placeholder="Buscar…  ( / )"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="Buscar prompts"
-        />
+        <label className="buscador-caja">
+          <Icono nombre="buscar" tamano={18} />
+          <input
+            ref={buscador}
+            className="buscador"
+            type="search"
+            placeholder="Buscar por título, tag o texto"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Buscar prompts"
+            aria-keyshortcuts="/"
+          />
+          <kbd aria-hidden="true">/</kbd>
+        </label>
       </header>
 
       <nav className="chips" aria-label="Categorías">
@@ -102,7 +115,9 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
           ))}
       </nav>
 
-      <div className="filtros">
+      <BarraExplorar ex={ex} total={PROMPTS.length} mostrados={filtrados.length} activos={activos} buscando={Boolean(q.trim())} idFiltros={idFiltros} />
+
+      <div className={`filtros ${ex.filtrosAbiertos ? 'abiertos' : ''}`} id={idFiltros}>
         <select value={herr ?? ''} onChange={(e) => setHerr(e.target.value || null)} aria-label="Herramienta">
           <option value="">Cualquier herramienta</option>
           {HERRAMIENTAS.map((h) => (
@@ -146,42 +161,41 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
       </div>
 
       {PROMPTS.length === 0 ? (
-        <div className="vacio">
-          <p>Todavía no hay prompts.</p>
+        <EstadoVacio titulo="Todavía no hay prompts" texto="Crea el primero y el equipo lo verá al momento.">
           <button className="btn btn-principal" onClick={irA.nuevo}>Crear el primero</button>
-        </div>
+        </EstadoVacio>
       ) : filtrados.length === 0 ? (
-        <p className="vacio">Nada coincide. Prueba con menos filtros.</p>
+        <EstadoVacio titulo="Nada coincide" texto="Prueba con otra búsqueda o quita algunos filtros." />
       ) : (
-        <ul className="grilla" onPointerMove={seguirCursor}>
+        <ul className={`grilla ${ex.vista === 'lista' ? 'grilla-lista' : ''}`} onPointerMove={seguirCursor}>
           {filtrados.map((p, i) => (
-            <li key={p.id} className="tarjeta" style={escalon(i)}>
-              <a href={`#/p/${p.id}`} className="tarjeta-link" onClick={(e) => { e.preventDefault(); irA.detalle(p.id) }}>
-                {p.portada ? (
-                  <img className="miniatura" src={p.portada} alt="" loading="lazy" />
-                ) : (
-                  <div className={`miniatura miniatura-vacia ${categorias.clase(p.categoria)}`}>{categorias.nombre(p.categoria)}</div>
-                )}
-                <div className="tarjeta-cuerpo">
-                  <div className="meta">
-                    <span className={`etiqueta ${categorias.clase(p.categoria)}`}>{categorias.nombre(p.categoria)}</span>
-                    <span className={`estado estado-${p.estado}`}>{ETIQUETA_ESTADO[p.estado]}</span>
-                    {p.partes.length > 1 && <span className="sutil">{p.partes.length} pasos</span>}
-                  </div>
-                  <h2>{p.titulo}</h2>
-                  <p>{p.descripcion}</p>
-                  <p className="sutil pequeno">{p.herramientas.join(' · ')}</p>
-                </div>
-              </a>
-              <button
-                className={`fav ${favs.includes(p.id) ? 'on' : ''}`}
-                onClick={() => alternarFav(p.id)}
-                aria-label={favs.includes(p.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-                aria-pressed={favs.includes(p.id)}
-              >
-                ★
-              </button>
-            </li>
+            <TarjetaRecurso
+              key={p.id}
+              tipo="prompt"
+              href={`#/p/${p.id}`}
+              onAbrir={() => irA.detalle(p.id)}
+              titulo={p.titulo}
+              descripcion={p.descripcion}
+              claseColor={categorias.clase(p.categoria)}
+              categoria={categorias.nombre(p.categoria)}
+              estado={{ clase: `estado-${p.estado}`, etiqueta: ETIQUETA_ESTADO[p.estado] }}
+              plataformas={p.herramientas}
+              version={p.version}
+              actualizadoEn={p.actualizadoEn}
+              portada={p.portada}
+              extra={[p.partes.length > 1 ? `${p.partes.length} pasos` : '', p.requiere.length ? `necesita ${p.requiere.length} extra` : '']}
+              style={escalon(i)}
+              accesorio={
+                <button
+                  className={`fav ${favs.includes(p.id) ? 'on' : ''}`}
+                  onClick={() => alternarFav(p.id)}
+                  aria-label={favs.includes(p.id) ? `Quitar "${p.titulo}" de favoritos` : `Agregar "${p.titulo}" a favoritos`}
+                  aria-pressed={favs.includes(p.id)}
+                >
+                  ★
+                </button>
+              }
+            />
           ))}
         </ul>
       )}
