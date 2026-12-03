@@ -6,8 +6,10 @@ import { ProveedorCategorias, unirCategorias, useCategoriasCreadas, useKits, use
 import { AceptarInvitacion } from './features/miembros/AceptarInvitacion.tsx'
 import { KitsCatalogo } from './features/kits/KitsCatalogo.tsx'
 import { KitDetalle } from './features/kits/KitDetalle.tsx'
+import { Novedades } from './components/Novedades.tsx'
 import { entrarConGoogle, salir, useMiembro, useSesion } from './lib/sesion.tsx'
 import { irA, useRuta, type Ruta } from './lib/useRuta.ts'
+import type { Kit, Prompt } from '../schema/prompt.schema.ts'
 
 // Se cargan solo al usarse: el editor trae zod y la vista de miembros casi no se abre.
 const Editor = lazy(() => import('./features/editor/Editor.tsx').then((m) => ({ default: m.Editor })))
@@ -99,7 +101,7 @@ function AppMiembro({ ruta }: { ruta: Ruta }) {
 
   return (
     <ProveedorCategorias value={categorias}>
-      <BarraSuperior ruta={ruta} />
+      <BarraSuperior ruta={ruta} prompts={prompts} kits={kits} listo={carga.estado === 'ok' && cargaKits.estado === 'ok'} />
       {(cargaKits.estado === 'error' || cargaCats.estado === 'error') && (
         <p className="aviso aviso-global" role="alert">
           No se pudieron cargar {cargaKits.estado === 'error' ? 'skills y plugins' : 'las categorías creadas'}. Si acaban de actualizar Pronting, falta publicar las reglas nuevas: <code>npm run deploy:rules</code>.
@@ -114,7 +116,7 @@ function AppMiembro({ ruta }: { ruta: Ruta }) {
   )
 }
 
-function BarraSuperior({ ruta }: { ruta: Ruta }) {
+function BarraSuperior({ ruta, prompts, kits, listo }: { ruta: Ruta; prompts: Prompt[]; kits: Kit[]; listo: boolean }) {
   const { nombre, usuario, esAdmin } = useMiembro()
   const seccion =
     ruta.vista === 'kits' || ruta.vista === 'nuevo-kit'
@@ -155,6 +157,7 @@ function BarraSuperior({ ruta }: { ruta: Ruta }) {
           <a href="#/nuevo/plugin">Plugin</a>
         </div>
       </details>
+      <Novedades prompts={prompts} kits={kits} listo={listo} uid={usuario.uid} />
       <div className="barra-usuario">
         {usuario.photoURL && <img src={usuario.photoURL} alt="" referrerPolicy="no-referrer" />}
         <span className="pequeno">{nombre}</span>
