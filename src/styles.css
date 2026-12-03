@@ -499,3 +499,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { border-color
 .pantalla-caja { animation: aparecer 480ms var(--ease-salida) both; box-shadow: var(--sombra-tarjeta); }
 .pantalla-caja .marca-tecla { width: 52px; height: 52px; font-size: 1.4rem; border-radius: 12px; box-shadow: 0 4px 0 color-mix(in srgb, var(--acento) 35%, var(--borde)), 0 0 40px var(--brillo); }
 .menu-nuevo summary, .barra-nav a { white-space: nowrap; }
+a:not([class]) { color: var(--acento); text-underline-offset: 3px; }

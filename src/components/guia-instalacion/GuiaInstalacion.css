@@ -95,7 +95,7 @@
   @media (hover: hover) {
     .guia-paso:hover .guia-tarjeta { border-color: var(--acento); transform: translateY(-2px); }
   }
-  .guia-tarjeta { transition: border-color 0.2s ease, transform 0.2s ease; }
+  .guia-tarjeta { transition: border-color var(--dur-2) var(--ease-salida), transform var(--dur-2) var(--ease-salida); }
 }
 
 @media (max-width: 559px) {
@@ -106,11 +106,13 @@
 
 /* Animaciones: solo si el usuario no pide reducir movimiento */
 @media (prefers-reduced-motion: no-preference) {
-  .guia-panel { animation: guia-fundido 0.35s ease both; }
-  .guia-paso { animation: guia-entra 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
-  .guia-nodo, .guia-marcar, .guia-opcion { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
-  .guia-progreso-barra span { transition: width 0.4s ease; }
-  .guia-paso.hecho > .guia-conector { animation: guia-crece-v 0.4s ease both; }
+  .guia-panel { animation: guia-fundido var(--dur-3) var(--ease-salida) both; }
+  .guia-paso { animation: guia-entra 0.45s var(--ease-salida) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  .guia-nodo, .guia-marcar, .guia-opcion { transition: background-color var(--dur-2) var(--ease-salida), border-color var(--dur-2) var(--ease-salida), color var(--dur-2) var(--ease-salida), transform var(--dur-1) var(--ease-salida); }
+  .guia-marcar:active, .guia-opcion:active { transform: scale(0.97); }
+  .guia-paso.hecho .guia-nodo { animation: pop var(--dur-3) var(--ease-salida); }
+  .guia-progreso-barra span { transition: width 0.4s var(--ease-salida); }
+  .guia-paso.hecho > .guia-conector { animation: guia-crece-v 0.4s var(--ease-salida) both; }
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
   .guia-paso.hecho > .guia-conector { animation-name: guia-crece-h; }
