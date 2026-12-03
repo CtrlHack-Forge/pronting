@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { esZip, InspectorZip } from '../../components/InspectorZip.tsx'
 import type { Recurso } from '../../../schema/prompt.schema.ts'
 import { borrarArchivo, EXT_ACEPTADAS, subirArchivo, TIPOS_ACEPTADOS, vistaPrevia, type Vista } from '../../lib/api.ts'
 import { crearRecurso, eliminarRecurso, escucharRecursos, guardar, type Coleccion } from '../../lib/repo.ts'
@@ -173,6 +174,7 @@ export function Recursos({ col, dueno, conAdjuntos = false, editable = false, ht
                   {editable && (esAdmin || a.creadoPor?.uid === autor.uid) && (
                     <button className="btn-icono peligro" onClick={() => eliminar(a)} aria-label={`Eliminar ${a.titulo}`}>✕</button>
                   )}
+                  {esZip(a.titulo || a.url) && <InspectorZip url={a.url} nombre={a.titulo} tamanoTotal={a.tamano} />}
                 </li>
               ))}
             </ul>

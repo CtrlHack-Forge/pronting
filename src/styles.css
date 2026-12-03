@@ -817,3 +817,29 @@ main a:not([class]) { color: var(--acento); text-underline-offset: 3px; }
 .chips-etiqueta { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--texto-sutil); margin-right: var(--esp-1); flex: none; }
 .chip-sm { min-height: 32px; padding: 2px var(--esp-3); font-size: 0.88rem; }
 .plantillas { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-2); align-items: center; margin-bottom: var(--esp-1); }
+
+/* ---------- Inspección de .zip adjuntos ---------- */
+.lista-adjuntos li { flex-wrap: wrap; }
+.inspector-zip { flex-basis: 100%; display: grid; gap: var(--esp-2); min-width: 0; }
+.btn-inspeccionar { justify-self: start; display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 36px; font-size: 0.88rem; }
+.inspector-panel { display: grid; gap: var(--esp-3); padding: var(--esp-3); border-radius: var(--radio-sm); background: var(--superficie); border: 1px solid var(--borde);
+  animation: desplegar var(--dur-2) var(--ease-salida); min-width: 0; }
+.inspector-ok { display: flex; gap: var(--esp-2); align-items: flex-start; color: var(--ok); }
+.inspector-ok svg { flex: none; margin-top: 2px; }
+.inspector-hallazgos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
+.inspector-hallazgos li { display: flex; gap: var(--esp-2); align-items: flex-start; padding: var(--esp-2) var(--esp-3); border-radius: var(--radio-sm); font-size: 0.9rem; overflow-wrap: anywhere; }
+.inspector-hallazgos li > svg { flex: none; margin-top: 3px; }
+.hallazgo-peligro { background: color-mix(in srgb, var(--peligro) 10%, var(--superficie)); color: var(--peligro); border: 1px solid color-mix(in srgb, var(--peligro) 40%, transparent); }
+.hallazgo-aviso { background: var(--aviso-bg); color: var(--aviso); border: 1px solid color-mix(in srgb, var(--aviso) 35%, transparent); }
+.hallazgo-info { background: var(--superficie-2); color: var(--texto-sutil); }
+.inspector-archivos { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; border: 1px solid var(--borde); border-radius: var(--radio-sm); font: 0.84rem var(--mono); }
+.lista-adjuntos .inspector-archivos li { display: flex; align-items: center; gap: var(--esp-2); padding: 6px var(--esp-3); border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; background: none; flex-wrap: nowrap; }
+.lista-adjuntos .inspector-archivos li:last-child { border-bottom: 0; }
+.inspector-archivos li > svg { flex: none; color: var(--texto-sutil); }
+.inspector-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-marca { flex: none; font: 600 0.7rem var(--fuente); text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 999px; }
+.marca-peligro { color: var(--peligro); border: 1px solid currentColor; }
+.marca-aviso { color: var(--aviso); border: 1px solid currentColor; }
+.marca-info { color: var(--texto-sutil); border: 1px solid var(--borde); }
+.inspector-archivos .btn-link { flex: none; min-height: 32px; font-family: var(--fuente); }
+.inspector-lectura { display: grid; gap: var(--esp-2); min-width: 0; }
