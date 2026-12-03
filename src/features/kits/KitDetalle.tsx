@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Markdown } from '../../components/Markdown.tsx'
 import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
+import { GuiaInstalacion } from '../../components/guia-instalacion/GuiaInstalacion.tsx'
+import { analizarRiesgos, parsearInstalacion, PLATAFORMAS_CLAUDE } from '../../lib/instalacion.ts'
 import { useCategorias, ETIQUETA_ESTADO, ETIQUETA_ORIGEN, ETIQUETA_TIPO_KIT, ETIQUETA_TIPO_KIT_PLURAL, fechaCorta } from '../../lib/datos.ts'
 import { eliminarKit } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
@@ -86,7 +88,13 @@ export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
             <h2>Instalación</h2>
             <BotonCopiar texto={kit.instalacion} />
           </div>
-          <pre className="preview">{kit.instalacion}</pre>
+          <GuiaInstalacion
+            clave={kit.id}
+            pasos={parsearInstalacion(kit.instalacion)}
+            opciones={PLATAFORMAS_CLAUDE}
+            avisos={analizarRiesgos(kit.instalacion, kit.contenido)}
+            textoCompleto={kit.instalacion}
+          />
         </section>
       )}
 

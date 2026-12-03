@@ -202,6 +202,11 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
           <div className="campo">
             <label htmlFor="k-inst">Instalación (pasos o comando)</label>
             <textarea id="k-inst" className="mono" rows={3} value={b.instalacion} onChange={(e) => set('instalacion', e.target.value)} placeholder={ayuda.instalacion} />
+            <p className="sutil pequeno">
+              Separa cada paso con una línea en blanco. Para limitar pasos a una plataforma, escribe una línea
+              "Claude Web:", "Claude Desktop:" o "Claude Code:"; "General:" vuelve a valer para todas. Los comandos
+              (líneas que empiezan con $, /, npx o ~/) se muestran copiables.
+            </p>
           </div>
         </div>
       </section>

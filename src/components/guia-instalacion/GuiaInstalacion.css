@@ -1,0 +1,124 @@
+/* Guía de instalación: estilos propios del componente. Solo tokens de :root. */
+
+.guia { display: grid; gap: var(--esp-4); min-width: 0; }
+.guia .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.guia .btn { min-height: 44px; }
+
+/* Selector de plataforma */
+.guia-selector { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
+.guia-opcion {
+  display: flex; align-items: center; gap: var(--esp-2); min-width: 0; min-height: 56px;
+  padding: var(--esp-2) var(--esp-3); text-align: left; cursor: pointer;
+  background: var(--superficie-2); border: 1px solid var(--borde); border-radius: var(--radio);
+}
+.guia-opcion-icono {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px;
+  border-radius: var(--radio-sm); background: var(--superficie); color: var(--texto-sutil);
+}
+.guia-opcion-texto { display: grid; min-width: 0; line-height: 1.25; }
+.guia-opcion-texto strong { font-size: 0.9rem; overflow-wrap: anywhere; }
+.guia-opcion-texto small { color: var(--texto-sutil); font-size: 0.75rem; }
+.guia-opcion.activa { border-color: var(--acento); background: var(--superficie); box-shadow: inset 0 0 0 1px var(--acento); }
+.guia-opcion.activa .guia-opcion-icono { color: var(--acento); }
+
+/* Aviso de seguridad */
+.guia-aviso {
+  display: flex; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4);
+  color: var(--aviso); background: var(--aviso-bg); border: 1px solid var(--aviso); border-radius: var(--radio);
+}
+.guia-aviso-icono { flex: none; padding-top: 2px; }
+.guia-aviso ul { margin: var(--esp-1) 0; padding-left: var(--esp-4); font-size: 0.9rem; }
+.guia-aviso > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+
+/* Progreso */
+.guia-progreso { display: grid; gap: var(--esp-2); }
+.guia-progreso-texto { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-3); }
+.guia-progreso-barra { height: 6px; border-radius: 999px; background: var(--superficie-2); overflow: hidden; }
+.guia-progreso-barra span { display: block; height: 100%; width: var(--p, 0%); background: var(--acento); border-radius: inherit; }
+
+/* Pasos: columna vertical con línea lateral (móvil por defecto) */
+.guia-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3); min-width: 0; }
+.guia-paso { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--esp-3); align-items: start; min-width: 0; }
+.guia-nodo {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px;
+  border-radius: 50%; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto-sutil); font-weight: 600;
+}
+.guia-paso.hecho .guia-nodo { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.guia-tarjeta {
+  display: grid; gap: var(--esp-2); min-width: 0; padding: var(--esp-3) var(--esp-4);
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
+}
+.guia-tarjeta-cabecera { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
+.guia-tarjeta h3 { font-size: 0.95rem; overflow-wrap: anywhere; }
+.guia-icono { flex: none; display: inline-flex; color: var(--acento); }
+.guia-tarjeta > p { color: var(--texto-sutil); font-size: 0.9rem; overflow-wrap: anywhere; }
+.guia-detalle summary { cursor: pointer; color: var(--acento); font-size: 0.9rem; min-height: 44px; display: flex; align-items: center; }
+.guia-detalle p { color: var(--texto-sutil); font-size: 0.9rem; overflow-wrap: anywhere; }
+
+.guia-comando { display: grid; gap: var(--esp-2); min-width: 0; }
+.guia-comando pre {
+  margin: 0; min-width: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--radio-sm);
+  background: var(--codigo-bg); color: var(--codigo-texto); font-family: var(--mono); font-size: 0.82rem;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.guia-comando .btn { justify-self: start; }
+
+.guia-marcar {
+  justify-self: start; min-height: 44px; padding: 0 var(--esp-3); cursor: pointer; white-space: nowrap;
+  background: var(--superficie-2); border: 1px solid var(--borde); border-radius: var(--radio-sm);
+}
+.guia-marcar[aria-pressed='true'] { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); font-weight: 600; }
+
+/* Conector: línea vertical lateral en móvil */
+.guia-conector {
+  position: absolute; left: 19px; top: 44px; bottom: calc(var(--esp-3) * -1); width: 2px;
+  background: var(--borde); border-radius: 2px;
+}
+.guia-paso.hecho > .guia-conector { background: var(--acento); }
+
+.guia-original summary { cursor: pointer; color: var(--texto-sutil); min-height: 44px; display: flex; align-items: center; }
+.guia-original .preview { margin-top: var(--esp-2); }
+
+/* Interacción con ratón (solo escritorio) */
+@media (hover: hover) {
+  .guia-opcion:hover { border-color: var(--acento); }
+  .guia-marcar:hover { border-color: var(--acento); }
+}
+
+/* Escritorio: recorrido horizontal cuando hay espacio */
+@media (min-width: 1024px) {
+  .guia-pasos { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--esp-4); align-items: start; }
+  .guia-paso { grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); }
+  .guia-conector {
+    left: 48px; right: calc(var(--esp-4) * -1); top: 19px; bottom: auto; width: auto; height: 2px;
+  }
+  @media (hover: hover) {
+    .guia-paso:hover .guia-tarjeta { border-color: var(--acento); transform: translateY(-2px); }
+  }
+  .guia-tarjeta { transition: border-color var(--dur-2) var(--ease-salida), transform var(--dur-2) var(--ease-salida); }
+}
+
+@media (max-width: 559px) {
+  .guia-opcion { flex-direction: column; justify-content: center; text-align: center; padding: var(--esp-2) 4px; }
+  .guia-opcion-texto strong { font-size: 0.8rem; overflow-wrap: normal; word-break: normal; }
+  .guia-opcion-texto small { display: none; }
+}
+
+/* Animaciones: solo si el usuario no pide reducir movimiento */
+@media (prefers-reduced-motion: no-preference) {
+  .guia-panel { animation: guia-fundido var(--dur-3) var(--ease-salida) both; }
+  .guia-paso { animation: guia-entra 0.45s var(--ease-salida) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  .guia-nodo, .guia-marcar, .guia-opcion { transition: background-color var(--dur-2) var(--ease-salida), border-color var(--dur-2) var(--ease-salida), color var(--dur-2) var(--ease-salida), transform var(--dur-1) var(--ease-salida); }
+  .guia-marcar:active, .guia-opcion:active { transform: scale(0.97); }
+  .guia-paso.hecho .guia-nodo { animation: pop var(--dur-3) var(--ease-salida); }
+  .guia-progreso-barra span { transition: width 0.4s var(--ease-salida); }
+  .guia-paso.hecho > .guia-conector { animation: guia-crece-v 0.4s var(--ease-salida) both; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  .guia-paso.hecho > .guia-conector { animation-name: guia-crece-h; }
+}
+
+@keyframes guia-fundido { from { opacity: 0; } to { opacity: 1; } }
+@keyframes guia-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes guia-crece-v { from { transform: scaleY(0); transform-origin: top; } to { transform: none; } }
+@keyframes guia-crece-h { from { transform: scaleX(0); transform-origin: left; } to { transform: none; } }

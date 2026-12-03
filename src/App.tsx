@@ -64,7 +64,7 @@ function AppMiembro({ ruta }: { ruta: Ruta }) {
   if (carga.estado === 'error') {
     vista = <main className="contenedor"><p className="aviso">No se pudo cargar el catálogo: {carga.mensaje}</p></main>
   } else if (carga.estado === 'cargando' || cargaKits.estado === 'cargando') {
-    vista = <main className="contenedor"><p className="vacio">Cargando…</p></main>
+    vista = <CargandoGrilla />
   } else if (ruta.vista === 'nuevo') {
     vista = <Editor kits={kits} prompts={prompts} />
   } else if (ruta.vista === 'kits') {
@@ -139,21 +139,22 @@ function BarraSuperior({ ruta }: { ruta: Ruta }) {
   }, [])
   return (
     <header className="barra">
-      <a className="marca" href="#/">Pronting</a>
+      <a className="marca" href="#/"><span className="marca-tecla" aria-hidden="true">P</span>Pronting</a>
       <nav className="barra-nav" aria-label="Principal">
         <a href="#/" aria-current={actual('prompts')}>Prompts</a>
         <a href="#/skills" aria-current={actual('skill')}>Skills</a>
         <a href="#/plugins" aria-current={actual('plugin')}>Plugins</a>
         <a href="#/miembros" aria-current={actual('miembros')}>{esAdmin ? 'Ajustes' : 'Equipo'}</a>
-        <details className="menu-nuevo" ref={menu}>
-          <summary>+ Nuevo</summary>
-          <div className="menu-nuevo-lista" onClick={() => menu.current && (menu.current.open = false)}>
-            <a href="#/nuevo">Prompt</a>
-            <a href="#/nuevo/skill">Skill</a>
-            <a href="#/nuevo/plugin">Plugin</a>
-          </div>
-        </details>
       </nav>
+      {/* Fuera del <nav>: en celular el nav se desplaza de lado y recortaría el menú desplegable */}
+      <details className="menu-nuevo" ref={menu}>
+        <summary>+ Nuevo</summary>
+        <div className="menu-nuevo-lista" onClick={() => menu.current && (menu.current.open = false)}>
+          <a href="#/nuevo">Prompt</a>
+          <a href="#/nuevo/skill">Skill</a>
+          <a href="#/nuevo/plugin">Plugin</a>
+        </div>
+      </details>
       <div className="barra-usuario">
         {usuario.photoURL && <img src={usuario.photoURL} alt="" referrerPolicy="no-referrer" />}
         <span className="pequeno">{nombre}</span>
@@ -185,9 +186,27 @@ function Pantalla({ titulo, children }: { titulo: string; children: ReactNode })
   return (
     <main className="pantalla">
       <div className="panel pantalla-caja">
+        <span className="marca-tecla" aria-hidden="true">P</span>
         <h1>{titulo}</h1>
         {children}
       </div>
+    </main>
+  )
+}
+
+/** Esqueleto con la forma de la grilla: la página no "salta" cuando llegan los datos. */
+function CargandoGrilla() {
+  return (
+    <main className="contenedor" aria-busy="true">
+      <p className="visually-hidden" role="status">Cargando…</p>
+      <ul className="grilla" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, i) => (
+          <li key={i} className="esqueleto">
+            <i className="e-img" />
+            <div className="e-cuerpo"><i className="e-l1" /><i className="e-l2" /><i className="e-l3" /><i className="e-l4" /></div>
+          </li>
+        ))}
+      </ul>
     </main>
   )
 }
