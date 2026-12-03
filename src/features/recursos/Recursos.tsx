@@ -116,7 +116,7 @@ export function Recursos({ col, dueno, conAdjuntos = false, editable = false, ht
   const referencias = recursos?.filter((r) => r.tipo !== 'archivo') ?? null
 
   return (
-    <section className="panel recursos" aria-labelledby="t-recursos">
+    <section className="panel recursos" id="archivos" aria-labelledby="t-recursos">
       <div className="panel-cabecera">
         <h2 id="t-recursos">{conAdjuntos ? 'Archivos y referencias' : 'Referencias y ejemplos'}</h2>
         {editable && <div className="acciones">
