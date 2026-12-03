@@ -111,7 +111,7 @@ p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
-.contenedor { max-width: 1180px; margin: 0 auto; padding: var(--esp-5) var(--esp-4) var(--esp-6); }
+.contenedor { max-width: 1180px; margin: 0 auto; padding: var(--esp-5) calc(var(--esp-4) + env(safe-area-inset-right)) calc(var(--esp-6) + env(safe-area-inset-bottom)) calc(var(--esp-4) + env(safe-area-inset-left)); }
 .sutil { color: var(--texto-sutil); }
 .pequeno { font-size: 0.85rem; }
 
@@ -125,6 +125,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-height: 40px;
 }
 .buscador { width: min(100%, 360px); }
+.cabecera > div:first-child { flex: 1 1 320px; min-width: 0; }
+.cabecera > .acciones { flex: 0 1 420px; flex-wrap: nowrap; justify-content: flex-end; }
+.cabecera > .acciones .buscador { flex: 1 1 auto; min-width: 0; }
 textarea { resize: vertical; width: 100%; }
 
 .chips { display: flex; gap: var(--esp-2); flex-wrap: wrap; margin-bottom: var(--esp-3); }
@@ -221,7 +224,8 @@ textarea { resize: vertical; width: 100%; }
 code, .mono { font-family: var(--mono); font-size: 0.9em; }
 
 .barra { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--esp-4); flex-wrap: wrap;
-  padding: var(--esp-2) var(--esp-4); background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  padding: calc(var(--esp-2) + env(safe-area-inset-top)) calc(var(--esp-4) + env(safe-area-inset-right)) var(--esp-2) calc(var(--esp-4) + env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--superficie) 92%, transparent);
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
 .marca { font-weight: 700; letter-spacing: -0.02em; color: var(--texto); text-decoration: none; font-size: 1.1rem; }
 .barra-nav { display: flex; gap: var(--esp-1); flex: 0 1 auto; flex-wrap: wrap; }
@@ -368,7 +372,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .explica .preview { max-height: none; padding: var(--esp-3); }
 .explica table { border-collapse: collapse; font-size: 0.88rem; width: 100%; }
 .explica th, .explica td { border: 1px solid var(--borde); padding: var(--esp-1) var(--esp-2); text-align: left; vertical-align: top; }
-.tabla-scroll { overflow-x: auto; }
+.tabla-scroll { overflow-x: auto; max-width: 100%; }
+.explica-pasos li { min-width: 0; }
 
 /* Categorías creadas por el equipo */
 .cat-c0 { --c: var(--cat-0); } .cat-c1 { --c: var(--cat-1); } .cat-c2 { --c: var(--cat-2); } .cat-c3 { --c: var(--cat-3); }
