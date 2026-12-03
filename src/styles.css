@@ -140,7 +140,7 @@ textarea { resize: vertical; width: 100%; }
   cursor: pointer;
 }
 .chip.activo { background: var(--texto); color: var(--bg); border-color: var(--texto); }
-.conteo { opacity: 0.6; font-size: 0.85em; margin-left: var(--esp-1); }
+.conteo { opacity: 0.85; font-size: 0.85em; margin-left: var(--esp-1); }
 
 .filtros { display: flex; gap: var(--esp-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--esp-5); }
 .check { display: inline-flex; gap: var(--esp-2); align-items: center; color: var(--texto-sutil); }
@@ -193,7 +193,7 @@ textarea { resize: vertical; width: 100%; }
 .panel-cabecera { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
 
 .form { display: grid; gap: var(--esp-3); }
-.campo { display: grid; gap: var(--esp-1); min-width: 0; transition: opacity 0.15s; }
+.campo { display: grid; gap: var(--esp-1); min-width: 0; align-content: start; transition: opacity 0.15s; }
 .campo input, .campo select, .campo textarea { width: 100%; min-width: 0; }
 .campo label { font-size: 0.88rem; font-weight: 600; }
 .campo.atenuado { opacity: 0.45; }
@@ -785,3 +785,10 @@ main a:not([class]) { color: var(--acento); text-underline-offset: 3px; }
 .tk-texto { color: var(--codigo-cita); }
 .tk-literal, .tk-numero { color: var(--codigo-titulo); }
 @media (max-width: 600px) { .codigo-boton span { display: none; } }
+
+/* ---------- Editor: ayudas y vistas previas ---------- */
+.ayuda-formato summary, .vista-previa > summary { cursor: pointer; color: var(--acento); font-size: 0.9rem; min-height: 40px; display: flex; align-items: center; gap: var(--esp-1); }
+.ayuda-formato ul { margin: var(--esp-1) 0 0; padding-left: var(--esp-5); display: grid; gap: var(--esp-1); color: var(--texto-sutil); }
+.vista-previa { border: 1px dashed color-mix(in srgb, var(--acento) 45%, var(--borde)); border-radius: var(--radio); padding: 0 var(--esp-4) var(--esp-4); }
+.vista-previa[open] > summary { margin-bottom: var(--esp-2); }
+.editor .pestanas { margin-bottom: var(--esp-1); }

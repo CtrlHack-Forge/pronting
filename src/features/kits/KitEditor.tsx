@@ -7,6 +7,10 @@ import { ETIQUETA_ESTADO, ETIQUETA_ORIGEN, ETIQUETA_TIPO_KIT, unicos } from '../
 import { ConflictoVersion, crearKit, guardarKit } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 import { irA } from '../../lib/useRuta.ts'
+import { GuiaInstalacion } from '../../components/guia-instalacion/GuiaInstalacion.tsx'
+import { Markdown } from '../../components/Markdown.tsx'
+import { Icono } from '../../components/Icono.tsx'
+import { analizarRiesgos, parsearInstalacion, PLATAFORMAS_CLAUDE } from '../../lib/instalacion.ts'
 
 type Borrador = KitDatos
 
@@ -72,6 +76,7 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
   const [b, setB] = useState<Borrador>(() => desdeKit(tipo, kit))
   const [inicial] = useState(() => JSON.stringify(desdeKit(tipo, kit)))
   const [versionAbierta, setVersionAbierta] = useState(kit?.version ?? 0)
+  const [previa, setPrevia] = useState(false)
   const [errores, setErrores] = useState<string[]>([])
   const [guardando, setGuardando] = useState(false)
   const sucio = JSON.stringify(b) !== inicial
@@ -199,16 +204,36 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
             <label htmlFor="k-uso">Cómo se usa <span className="req">*</span></label>
             <textarea id="k-uso" rows={4} value={b.comoSeUsa} onChange={(e) => set('comoSeUsa', e.target.value)} placeholder={ayuda.comoSeUsa} />
           </div>
-          <div className="campo">
-            <label htmlFor="k-inst">Instalación (pasos o comando)</label>
-            <textarea id="k-inst" className="mono" rows={3} value={b.instalacion} onChange={(e) => set('instalacion', e.target.value)} placeholder={ayuda.instalacion} />
-            <p className="sutil pequeno">
-              Separa cada paso con una línea en blanco. Para limitar pasos a una plataforma, escribe una línea
-              "Claude Web:", "Claude Desktop:" o "Claude Code:"; "General:" vuelve a valer para todas. Los comandos
-              (líneas que empiezan con $, /, npx o ~/) se muestran copiables.
-            </p>
-          </div>
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>Instalación</h2>
+        <div className="campo">
+          <label htmlFor="k-inst">Pasos o comando</label>
+          <textarea id="k-inst" className="mono" rows={6} value={b.instalacion} onChange={(e) => set('instalacion', e.target.value)} placeholder={ayuda.instalacion} aria-describedby="k-inst-ayuda" />
+          <details className="ayuda-formato" id="k-inst-ayuda">
+            <summary>Cómo escribir los pasos</summary>
+            <ul className="pequeno">
+              <li>Separa cada paso con una línea en blanco o numéralos (1., 2., …).</li>
+              <li>Para pasos de una sola plataforma, escribe antes una línea <code>Claude Web:</code>, <code>Claude Desktop:</code> o <code>Claude Code:</code>. <code>General:</code> vuelve a valer para todas. Si no marcas ninguna, la ficha no muestra selector de plataforma.</li>
+              <li>Las líneas que empiezan con <code>$</code>, <code>/</code>, <code>npx</code> o <code>~/</code>, y los bloques <code>```</code>, se muestran como comandos copiables.</li>
+              <li>Rutas con <code>~/.claude/</code> se marcan como instalación global; <code>.claude/</code> como "solo este proyecto".</li>
+            </ul>
+          </details>
+        </div>
+        {b.instalacion.trim() && (
+          <details className="vista-previa" open>
+            <summary>Vista previa en la ficha</summary>
+            <GuiaInstalacion
+              clave="vista-previa-editor"
+              pasos={parsearInstalacion(b.instalacion)}
+              opciones={PLATAFORMAS_CLAUDE}
+              avisos={analizarRiesgos(b.instalacion, b.contenido)}
+              textoCompleto={b.instalacion}
+            />
+          </details>
+        )}
       </section>
 
       <section className="panel">
@@ -218,7 +243,15 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
             ? 'Pega aquí el texto principal para copiarlo o descargarlo desde la ficha. Si son varios archivos, súbelos como .zip en la ficha después de guardar.'
             : 'Opcional en los de terceros: una config de ejemplo o los comandos que ustedes usan.'}
         </p>
-        <textarea className="mono" rows={16} value={b.contenido} onChange={(e) => set('contenido', e.target.value)} aria-label="Contenido" />
+        <div className="pestanas" role="group" aria-label="Modo del contenido">
+          <button type="button" className="pestana" aria-pressed={!previa} onClick={() => setPrevia(false)}><Icono nombre="codigo" tamano={16} /> Editar</button>
+          <button type="button" className="pestana" aria-pressed={previa} onClick={() => setPrevia(true)} disabled={!b.contenido.trim()}><Icono nombre="documento" tamano={16} /> Vista previa</button>
+        </div>
+        {previa && b.contenido.trim() ? (
+          <Markdown texto={b.contenido} indice={false} />
+        ) : (
+          <textarea className="mono" rows={16} value={b.contenido} onChange={(e) => set('contenido', e.target.value)} aria-label="Contenido" />
+        )}
       </section>
 
       <p className="sutil pequeno">Los archivos descargables y las capturas se agregan aquí después de guardar.</p>
