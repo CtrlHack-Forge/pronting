@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Kit, Prompt, Variable } from '../../../schema/prompt.schema.ts'
-import { ETIQUETA_ESTADO, ETIQUETA_TIPO_KIT, fechaCorta, useCategorias } from '../../lib/datos.ts'
+import { ETIQUETA_ESTADO, ETIQUETA_TIPO_KIT, fechaCorta, haceCuanto, useCategorias } from '../../lib/datos.ts'
+import { Icono } from '../../components/Icono.tsx'
 import { eliminarPrompt } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 import { Recursos } from '../recursos/Recursos.tsx'
@@ -50,7 +51,7 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
     <main className="contenedor detalle">
       <div className="barra-detalle">
         <button className="btn-link volver" onClick={irA.catalogo}>
-          ← Catálogo
+          <Icono nombre="flecha-izq" tamano={16} /> Prompts
         </button>
         <div className="acciones">
           <button className="btn" onClick={() => irA.editar(prompt.id)}>Editar</button>
@@ -58,29 +59,34 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
         </div>
       </div>
 
-      <header className="detalle-cabecera">
-        <div className="meta">
-          <span className={`etiqueta ${categorias.clase(prompt.categoria)}`}>{categorias.nombre(prompt.categoria)}</span>
-          <span className={`estado estado-${prompt.estado}`}>{ETIQUETA_ESTADO[prompt.estado]}</span>
-          <span className="sutil">
-            v{prompt.version} · {fechaCorta(prompt.actualizadoEn)} · {prompt.actualizadoPor.nombre}
-          </span>
-        </div>
-        <h1>{prompt.titulo}</h1>
-        <p>{prompt.descripcion}</p>
-        <p className="sutil pequeno">
-          Pegar en: {prompt.herramientas.join(' · ')} {prompt.tags.length > 0 && <>· #{prompt.tags.join(' #')}</>}
-        </p>
-        {necesita.length > 0 && (
-          <div className="necesita" aria-label="Necesita">
-            <span className="sutil pequeno">Necesita:</span>
-            {necesita.map((k) => (
-              <a key={k.id} href={`#/k/${k.id}`} className={`chip-kit kit-${k.tipo}`}>
-                <span className="chip-kit-tipo">{ETIQUETA_TIPO_KIT[k.tipo]}</span> {k.nombre}
-              </a>
-            ))}
+      <header className={`ficha-cabecera ${categorias.clase(prompt.categoria)}`}>
+        <span className="ficha-icono" aria-hidden="true"><Icono nombre="prompt" tamano={28} /></span>
+        <div className="ficha-identidad">
+          <div className="meta">
+            <span className="tipo-recurso"><Icono nombre="prompt" tamano={14} />Prompt</span>
+            <span className="etiqueta">{categorias.nombre(prompt.categoria)}</span>
+            <span className={`estado estado-${prompt.estado}`}>{ETIQUETA_ESTADO[prompt.estado]}</span>
           </div>
-        )}
+          <h1>{prompt.titulo}</h1>
+          {prompt.descripcion && <p className="ficha-desc">{prompt.descripcion}</p>}
+          <p className="pequeno sutil">
+            v{prompt.version} · actualizado <time dateTime={prompt.actualizadoEn.toISOString()} title={fechaCorta(prompt.actualizadoEn)}>{haceCuanto(prompt.actualizadoEn)}</time> por {prompt.actualizadoPor.nombre || 'alguien'}
+          </p>
+          <ul className="plataformas plataformas-grandes" aria-label="Pegar en">
+            {prompt.herramientas.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+          {prompt.tags.length > 0 && <p className="pequeno sutil">#{prompt.tags.join(' #')}</p>}
+          {necesita.length > 0 && (
+            <div className="necesita">
+              <span className="sutil pequeno">Necesita:</span>
+              {necesita.map((k) => (
+                <a key={k.id} href={`#/k/${k.id}`} className={`chip-kit kit-${k.tipo}`}>
+                  <span className="chip-kit-tipo">{ETIQUETA_TIPO_KIT[k.tipo]}</span> {k.nombre}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
       </header>
 
       <div className="detalle-grid">
@@ -135,7 +141,10 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
             </p>
           )}
 
-          <button type="button" className="btn" onClick={() => setFormato(!formato)}>{formato ? 'Ver código' : 'Ver con formato'}</button>
+          <div className="pestanas" role="group" aria-label="Vista del prompt">
+            <button type="button" className="pestana" aria-pressed={!formato} onClick={() => setFormato(false)}><Icono nombre="codigo" tamano={16} /> Texto</button>
+            <button type="button" className="pestana" aria-pressed={formato} onClick={() => setFormato(true)}><Icono nombre="documento" tamano={16} /> Con formato</button>
+          </div>
           {formato ? (
             <Markdown texto={rellenar(parte.cuerpo, prompt, valores)} />
           ) : prompt.vista === 'codigo' ? (

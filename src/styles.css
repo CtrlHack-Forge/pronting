@@ -745,7 +745,7 @@ main a:not([class]) { color: var(--acento); text-underline-offset: 3px; }
 .pestanas { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radio-sm); background: var(--superficie-2); border: 1px solid var(--borde); justify-self: start; }
 .pestana { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 36px; padding: 0 var(--esp-3); border: 0; border-radius: 4px; background: none; color: var(--texto-sutil); cursor: pointer;
   transition: background var(--dur-2), color var(--dur-2), box-shadow var(--dur-2); }
-.pestana[aria-selected="true"] { background: var(--superficie); color: var(--texto); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.pestana[aria-selected="true"], .pestana[aria-pressed="true"] { background: var(--superficie); color: var(--texto); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
 .pestana-panel { animation: entrar var(--dur-2) var(--ease-salida); min-width: 0; }
 
 /* ---------- Documento Markdown ---------- */
