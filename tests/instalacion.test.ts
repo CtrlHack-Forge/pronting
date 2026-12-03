@@ -73,3 +73,14 @@ test('alcance del comando: global, proyecto o desconocido', async () => {
   assert.equal(alcanceComando('mkdir -p ./.claude/skills'), 'proyecto')
   assert.equal(alcanceComando('npx -y @notionhq/notion-mcp-server'), null)
 })
+
+test('las plantillas de instalación se leen como pasos con plataformas y alcance', async () => {
+  const { PLANTILLAS_INSTALACION, opcionesConPasos, PLATAFORMAS_CLAUDE, alcanceComando } = await import('../src/lib/instalacion.ts')
+  const skill = PLANTILLAS_INSTALACION.find((t) => t.id === 'skill-claude')!
+  const pasos = parsearInstalacion(skill.texto)
+  assert.deepEqual(opcionesConPasos(pasos, PLATAFORMAS_CLAUDE).map((o) => o.id), ['web', 'desktop', 'code'])
+  const comandos = pasos.flatMap((p) => p.comandos)
+  assert.deepEqual(comandos.map(alcanceComando), ['global', 'proyecto'])
+  const mcp = parsearInstalacion(PLANTILLAS_INSTALACION.find((t) => t.id === 'mcp')!.texto).flatMap((p) => p.comandos)
+  assert.deepEqual(mcp.map(alcanceComando), ['global', 'proyecto', null])
+})

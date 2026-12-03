@@ -10,7 +10,7 @@ import { irA } from '../../lib/useRuta.ts'
 import { GuiaInstalacion } from '../../components/guia-instalacion/GuiaInstalacion.tsx'
 import { MarkdownDiferido as Markdown } from '../../components/MarkdownDiferido.tsx'
 import { Icono } from '../../components/Icono.tsx'
-import { analizarRiesgos, parsearInstalacion, PLATAFORMAS_CLAUDE } from '../../lib/instalacion.ts'
+import { analizarRiesgos, parsearInstalacion, PLANTILLAS_INSTALACION, PLATAFORMAS_CLAUDE } from '../../lib/instalacion.ts'
 
 type Borrador = KitDatos
 
@@ -211,6 +211,20 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
         <h2>Instalación</h2>
         <div className="campo">
           <label htmlFor="k-inst">Pasos o comando</label>
+          <div className="plantillas" role="group" aria-label="Insertar plantilla de instalación">
+            <span className="pequeno sutil">Empezar con una plantilla:</span>
+            {PLANTILLAS_INSTALACION.filter((t) => t.para === 'ambos' || t.para === b.tipo).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="chip chip-sm"
+                onClick={() => set('instalacion', b.instalacion.trim() ? `${b.instalacion.trimEnd()}\n\n${t.texto}` : t.texto)}
+                title={b.instalacion.trim() ? 'Se agrega al final de lo que ya escribiste' : undefined}
+              >
+                + {t.etiqueta}
+              </button>
+            ))}
+          </div>
           <textarea id="k-inst" className="mono" rows={6} value={b.instalacion} onChange={(e) => set('instalacion', e.target.value)} placeholder={ayuda.instalacion} aria-describedby="k-inst-ayuda" />
           <details className="ayuda-formato" id="k-inst-ayuda">
             <summary>Cómo escribir los pasos</summary>
@@ -219,6 +233,7 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
               <li>Para pasos de una sola plataforma, escribe antes una línea <code>Claude Web:</code>, <code>Claude Desktop:</code> o <code>Claude Code:</code>. <code>General:</code> vuelve a valer para todas. Si no marcas ninguna, la ficha no muestra selector de plataforma.</li>
               <li>Las líneas que empiezan con <code>$</code>, <code>/</code>, <code>npx</code> o <code>~/</code>, y los bloques <code>```</code>, se muestran como comandos copiables.</li>
               <li>Rutas con <code>~/.claude/</code> se marcan como instalación global; <code>.claude/</code> como "solo este proyecto".</li>
+              <li>Las plantillas son una base: reemplaza lo que está entre <code>&lt; &gt;</code> y revisa que los menús sigan igual en la app.</li>
             </ul>
           </details>
         </div>

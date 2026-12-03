@@ -816,3 +816,4 @@ main a:not([class]) { color: var(--acento); text-underline-offset: 3px; }
 .chips-plataforma { align-items: center; }
 .chips-etiqueta { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--texto-sutil); margin-right: var(--esp-1); flex: none; }
 .chip-sm { min-height: 32px; padding: 2px var(--esp-3); font-size: 0.88rem; }
+.plantillas { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-2); align-items: center; margin-bottom: var(--esp-1); }

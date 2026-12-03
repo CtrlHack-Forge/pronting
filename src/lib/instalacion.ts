@@ -177,3 +177,65 @@ export function alcanceComando(comando: string): Alcance | null {
   if (/(^|[\s"'=])(\.\/)?\.claude[\/]|--scope[= ]project\b/i.test(comando)) return 'proyecto'
   return null
 }
+
+/**
+ * Plantillas de partida para el editor. Son una base para editar (los nombres entre < > se
+ * reemplazan); los menús de cada app pueden cambiar, así que conviene revisarlas contra la
+ * documentación oficial antes de publicar.
+ */
+export const PLANTILLAS_INSTALACION: { id: string; etiqueta: string; para: 'skill' | 'plugin' | 'ambos'; texto: string }[] = [
+  {
+    id: 'skill-claude',
+    etiqueta: 'Skill en Claude (Web, Desktop y Code)',
+    para: 'skill',
+    texto: `General:
+1. Descarga el archivo <nombre>.zip desde "Archivos y referencias".
+
+Claude Web:
+2. Abre Configuración → Capacidades y activa Skills.
+3. En Skills, sube el archivo .zip.
+
+Claude Desktop:
+2. Abre Configuración → Capacidades y activa Skills.
+3. En Skills, sube el archivo .zip.
+
+Claude Code:
+2. Para tenerla en todos tus proyectos, descomprímela en tu carpeta personal:
+\`\`\`
+unzip <nombre>.zip -d ~/.claude/skills/
+\`\`\`
+3. O solo para este proyecto, dentro del repositorio:
+\`\`\`
+unzip <nombre>.zip -d .claude/skills/
+\`\`\`
+4. Reinicia Claude Code. La skill se activa sola cuando la tarea coincide con su descripción.`,
+  },
+  {
+    id: 'plugin-claude-code',
+    etiqueta: 'Plugin de Claude Code (marketplace)',
+    para: 'plugin',
+    texto: `Claude Code:
+1. Agrega el marketplace (una sola vez):
+$ /plugin marketplace add <usuario>/<repositorio>
+2. Instala el plugin:
+$ /plugin install <plugin>@<marketplace>
+3. Reinicia Claude Code si te lo pide y revisa los comandos nuevos con /help.`,
+  },
+  {
+    id: 'mcp',
+    etiqueta: 'Servidor MCP (Desktop y Code)',
+    para: 'plugin',
+    texto: `Claude Desktop:
+1. Abre Configuración → Desarrollador → Editar configuración (claude_desktop_config.json).
+2. Agrega el servidor dentro de "mcpServers" con el bloque de "Contenido / configuración" de esta ficha.
+3. Guarda el archivo y reinicia Claude Desktop.
+
+Claude Code:
+1. Agrégalo para todos tus proyectos:
+$ claude mcp add <nombre> --scope user -- <comando>
+2. O solo para este proyecto (queda en .mcp.json del repositorio):
+$ claude mcp add <nombre> --scope project -- <comando>
+3. Comprueba que aparece con:
+$ claude mcp list`,
+  },
+]
