@@ -7,7 +7,7 @@ import { almacen } from '../../lib/almacen.ts'
 import { irA } from '../../lib/useRuta.ts'
 import { escalon, seguirCursor } from '../../lib/motion.ts'
 import { TarjetaRecurso } from '../../components/TarjetaRecurso.tsx'
-import { BarraExplorar, EstadoVacio, ordenar, useExplorar } from '../../components/Explorar.tsx'
+import { BarraExplorar, ChipsPlataforma, EstadoVacio, ordenar, useExplorar } from '../../components/Explorar.tsx'
 import { Icono } from '../../components/Icono.tsx'
 
 export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; kits?: Kit[] }) {
@@ -67,7 +67,7 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
   )
 
   const filtrados = q.trim() ? coinciden : ordenar(coinciden, ex.orden, (p) => p.titulo)
-  const activos = [herr, tag, estado, soloFav, kit].filter(Boolean).length
+  const activos = [tag, estado, soloFav, kit].filter(Boolean).length
 
   const conteo = (c: string) => base.filter((p) => p.categoria === c).length
 
@@ -115,15 +115,11 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
           ))}
       </nav>
 
+      <ChipsPlataforma opciones={HERRAMIENTAS} valor={herr ?? ''} onChange={(v) => setHerr(v || null)} conteo={(h) => base.filter((p) => p.herramientas.includes(h)).length} />
+
       <BarraExplorar ex={ex} total={PROMPTS.length} mostrados={filtrados.length} activos={activos} buscando={Boolean(q.trim())} idFiltros={idFiltros} />
 
       <div className={`filtros ${ex.filtrosAbiertos ? 'abiertos' : ''}`} id={idFiltros}>
-        <select value={herr ?? ''} onChange={(e) => setHerr(e.target.value || null)} aria-label="Herramienta">
-          <option value="">Cualquier herramienta</option>
-          {HERRAMIENTAS.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
         <select value={tag ?? ''} onChange={(e) => setTag(e.target.value || null)} aria-label="Tag">
           <option value="">Cualquier tag</option>
           {TAGS.map((t) => (

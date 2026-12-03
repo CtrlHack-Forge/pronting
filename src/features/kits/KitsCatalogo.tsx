@@ -6,7 +6,7 @@ import { ETIQUETA_ESTADO, ETIQUETA_ORIGEN, ETIQUETA_TIPO_KIT, ETIQUETA_TIPO_KIT_
 import { irA } from '../../lib/useRuta.ts'
 import { escalon, seguirCursor } from '../../lib/motion.ts'
 import { TarjetaRecurso } from '../../components/TarjetaRecurso.tsx'
-import { BarraExplorar, EstadoVacio, ordenar, useExplorar } from '../../components/Explorar.tsx'
+import { BarraExplorar, ChipsPlataforma, EstadoVacio, ordenar, useExplorar } from '../../components/Explorar.tsx'
 import { Icono } from '../../components/Icono.tsx'
 
 const INTRO: Record<TipoKit, string> = {
@@ -50,7 +50,7 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
     (k) => (!plataforma || k.plataformas.includes(plataforma)) && (!origen || k.origen === origen) && (!estado || k.estado === estado),
   )
   const lista = q.trim() ? coinciden : ordenar(coinciden, ex.orden, (k) => k.nombre)
-  const activos = [plataforma, origen, estado].filter(Boolean).length
+  const activos = [origen, estado].filter(Boolean).length
 
   return (
     <main className="contenedor">
@@ -68,13 +68,11 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
         </div>
       </header>
 
+      <ChipsPlataforma opciones={plataformas} valor={plataforma} onChange={setPlataforma} conteo={(x) => base.filter((k) => k.plataformas.includes(x)).length} />
+
       <BarraExplorar ex={ex} total={delTipo.length} mostrados={lista.length} activos={activos} buscando={Boolean(q.trim())} idFiltros={idFiltros} />
 
       <div className={`filtros ${ex.filtrosAbiertos ? 'abiertos' : ''}`} id={idFiltros}>
-        <select value={plataforma} onChange={(e) => setPlataforma(e.target.value)} aria-label="Plataforma">
-          <option value="">Cualquier plataforma</option>
-          {plataformas.map((p) => <option key={p}>{p}</option>)}
-        </select>
         <select value={origen} onChange={(e) => setOrigen(e.target.value)} aria-label="Origen">
           <option value="">Propios y de terceros</option>
           {ORIGENES_KIT.map((o) => <option key={o} value={o}>{ETIQUETA_ORIGEN[o]}</option>)}
@@ -84,7 +82,7 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
           {ESTADOS.map((s) => <option key={s} value={s}>{ETIQUETA_ESTADO[s]}</option>)}
         </select>
         {activos > 0 && (
-          <button className="btn-link" onClick={() => { setPlataforma(''); setOrigen(''); setEstado('') }}>Limpiar</button>
+          <button className="btn-link" onClick={() => { setOrigen(''); setEstado('') }}>Limpiar</button>
         )}
       </div>
 

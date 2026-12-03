@@ -104,3 +104,19 @@ export function EstadoVacio({ titulo, texto, children }: { titulo: string; texto
     </div>
   )
 }
+
+/** Fila de chips de una sola elección (plataforma). Solo lista valores presentes en los datos. */
+export function ChipsPlataforma({ opciones, valor, onChange, conteo }: { opciones: string[]; valor: string; onChange: (v: string) => void; conteo: (p: string) => number }) {
+  if (opciones.length === 0) return null
+  return (
+    <div className="chips chips-plataforma" role="group" aria-label="Plataforma">
+      <span className="chips-etiqueta">Plataforma</span>
+      <button type="button" className={`chip chip-sm ${!valor ? 'activo' : ''}`} aria-pressed={!valor} onClick={() => onChange('')}>Todas</button>
+      {opciones.map((p) => (
+        <button key={p} type="button" className={`chip chip-sm ${valor === p ? 'activo' : ''}`} aria-pressed={valor === p} onClick={() => onChange(valor === p ? '' : p)}>
+          {p} <span className="conteo">{conteo(p)}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
