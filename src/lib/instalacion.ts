@@ -5,7 +5,8 @@
  * Convenciones del texto (todas opcionales):
  *  - Una línea en blanco separa pasos. Una línea numerada ("2. …") también abre paso nuevo.
  *  - Una línea "Claude Web:", "Claude Desktop:" o "Claude Code:" (con o sin texto detrás)
- *    limita los pasos siguientes a esa plataforma. Sin esa línea, el paso vale para todas.
+ *    limita los pasos siguientes a esa plataforma hasta la próxima marca.
+ *    La línea "General:" vuelve a valer para todas. Sin marca, el paso vale para todas.
  *  - Las líneas que parecen comandos (`$ …`, `/plugin …`, `npx …`, rutas `~/…`, bloques ```)
  *    se muestran como comandos copiables.
  */
@@ -38,6 +39,7 @@ export const PLATAFORMAS_CLAUDE: OpcionPlataforma[] = [
 ]
 
 const RE_SECCION = /^\s*(?:[#>*-]+\s*)*claude\s+(web|desktop|code)\s*(?::(.*)|$)/i
+const RE_GENERAL = /^\s*(?:[#>*-]+\s*)*(general|todas(?: las plataformas)?)\s*:(.*)$/i
 const RE_ITEM = /^\s*\d+[.)]\s+/
 const RE_COMANDO = /^(\$\s|`|\/[a-z]|npx\s|npm\s|pnpm\s|yarn\s|pip\s|git\s|cp\s|mv\s|mkdir\s|unzip\s|curl\s|wget\s|~\/|\.\/)/i
 
@@ -106,10 +108,11 @@ export function parsearInstalacion(texto: string): PasoInstalacion[] {
     }
 
     const seccion = RE_SECCION.exec(linea)
-    if (seccion) {
+    const general = RE_GENERAL.exec(linea)
+    if (seccion || general) {
       cerrar()
-      plataforma = seccion[1].toLowerCase()
-      const resto = (seccion[2] ?? '').trim()
+      const resto = ((seccion ? seccion[2] : general?.[2]) ?? '').trim()
+      plataforma = seccion ? seccion[1].toLowerCase() : null
       if (resto) agregar(resto, RE_COMANDO.test(resto))
       continue
     }
