@@ -64,7 +64,7 @@
 .guia-comando .btn { justify-self: start; }
 
 .guia-marcar {
-  justify-self: start; min-height: 44px; padding: 0 var(--esp-3); cursor: pointer;
+  justify-self: start; min-height: 44px; padding: 0 var(--esp-3); cursor: pointer; white-space: nowrap;
   background: var(--superficie-2); border: 1px solid var(--borde); border-radius: var(--radio-sm);
 }
 .guia-marcar[aria-pressed='true'] { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); font-weight: 600; }
@@ -99,7 +99,8 @@
 }
 
 @media (max-width: 559px) {
-  .guia-opcion { flex-direction: column; justify-content: center; text-align: center; padding: var(--esp-2); }
+  .guia-opcion { flex-direction: column; justify-content: center; text-align: center; padding: var(--esp-2) 4px; }
+  .guia-opcion-texto strong { font-size: 0.8rem; overflow-wrap: normal; word-break: normal; }
   .guia-opcion-texto small { display: none; }
 }
 

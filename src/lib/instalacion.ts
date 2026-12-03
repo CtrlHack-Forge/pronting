@@ -63,8 +63,11 @@ function iconoPara(texto: string): IconoPaso {
 function construirPaso(lineas: LineaBruta[], plataformas: string[] | null, indice: number): PasoInstalacion {
   const comandos = lineas.filter((l) => l.comando).map((l) => limpiarComando(l.texto)).filter(Boolean)
   const textos = lineas.filter((l) => !l.comando).map((l) => l.texto)
-  const titulo = (textos[0] ?? '').replace(/:$/, '') || 'Ejecutar comando'
-  const descripcion = textos.slice(1).join(' ')
+  const primera = (textos[0] ?? '').replace(/:$/, '') || 'Ejecutar comando'
+  // Un título largo se corta en palabra completa; el texto entero pasa a la descripción.
+  const largo = primera.length > 60
+  const titulo = largo ? `${primera.slice(0, 60).replace(/\s+\S*$/, '')}…` : primera
+  const descripcion = [largo ? primera : '', ...textos.slice(1)].filter(Boolean).join(' ')
   return {
     id: `${indice + 1}-${titulo.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g, '-').slice(0, 40)}`,
     titulo,
