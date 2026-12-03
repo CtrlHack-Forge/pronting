@@ -1,31 +1,55 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { BotonCopiar } from '../BotonCopiar.tsx'
-import type { IconoOpcion, IconoPaso, OpcionPlataforma, PasoInstalacion } from '../../lib/instalacion.ts'
+import { Icono } from '../Icono.tsx'
+import { alcanceComando, opcionesConPasos, type IconoPaso, type OpcionPlataforma, type PasoInstalacion } from '../../lib/instalacion.ts'
 import './GuiaInstalacion.css'
 
-/** Pictogramas en línea (sin dependencias). */
-function Icono({ nombre }: { nombre: IconoOpcion | IconoPaso | 'check' | 'aviso' }) {
-  const base = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
-  switch (nombre) {
-    case 'web':
-      return <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18" /></svg>
-    case 'escritorio':
-      return <svg {...base}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
-    case 'terminal':
-      return <svg {...base}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></svg>
-    case 'descarga':
-      return <svg {...base}><path d="M12 3v12M7 10l5 5 5-5M4 19h16" /></svg>
+/** Pequeña ilustración de la acción del paso (SVG con tokens; decorativa). */
+function Escena({ tipo }: { tipo: IconoPaso }) {
+  const comun = { viewBox: '0 0 120 64', className: `guia-escena escena-${tipo}`, 'aria-hidden': true, focusable: false } as const
+  switch (tipo) {
     case 'comando':
-      return <svg {...base}><path d="m5 8 4 4-4 4M12 17h7" /></svg>
+      return (
+        <svg {...comun}>
+          <rect x="4" y="6" width="112" height="52" rx="6" className="e-ventana-oscura" />
+          <circle cx="13" cy="14" r="2" className="e-punto" /><circle cx="20" cy="14" r="2" className="e-punto" /><circle cx="27" cy="14" r="2" className="e-punto" />
+          <path d="m14 30 6 5-6 5" className="e-acento" /><path d="M26 40h34" className="e-texto-claro" />
+          <rect x="64" y="37" width="6" height="7" className="e-cursor" />
+        </svg>
+      )
+    case 'descarga':
+      return (
+        <svg {...comun}>
+          <path d="M12 18a4 4 0 0 1 4-4h20l6 6h50a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V18Z" className="e-carpeta" />
+          <rect x="68" y="26" width="22" height="26" rx="3" className="e-zip" />
+          <path d="M79 26v4M79 33v4M79 40v4" className="e-zip-cierre" />
+          <path d="M40 30v14M34 39l6 6 6-6" className="e-acento" />
+        </svg>
+      )
     case 'configurar':
-      return <svg {...base}><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
-    case 'check':
-      return <svg {...base}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-    case 'aviso':
-      return <svg {...base}><path d="M12 4 2.5 20h19L12 4ZM12 10v4M12 17h.01" /></svg>
+      return (
+        <svg {...comun}>
+          <rect x="4" y="6" width="112" height="52" rx="6" className="e-ventana" />
+          <path d="M4 18h112" className="e-linea" />
+          <path d="M16 30h40M16 44h30" className="e-texto" />
+          <rect x="80" y="25" width="22" height="11" rx="5.5" className="e-switch" /><circle cx="96" cy="30.5" r="4" className="e-switch-bola" />
+          <rect x="80" y="39" width="22" height="11" rx="5.5" className="e-switch-off" /><circle cx="86" cy="44.5" r="4" className="e-switch-bola-off" />
+        </svg>
+      )
     default:
-      return <svg {...base}><circle cx="12" cy="12" r="3" /></svg>
+      return (
+        <svg {...comun}>
+          <rect x="4" y="6" width="112" height="52" rx="6" className="e-ventana" />
+          <path d="M16 22h60M16 32h80M16 42h44" className="e-texto" />
+          <circle cx="98" cy="42" r="7" className="e-acento-relleno" />
+        </svg>
+      )
   }
+}
+
+const ALCANCE = {
+  global: { etiqueta: 'Global', ayuda: 'Queda disponible en todos tus proyectos', icono: 'global' as const },
+  proyecto: { etiqueta: 'Solo este proyecto', ayuda: 'Se instala dentro de la carpeta del proyecto', icono: 'proyecto' as const },
 }
 
 /** Lee y guarda los pasos marcados por el usuario en su navegador. Es solo una ayuda local: no verifica nada. */
@@ -60,8 +84,10 @@ export interface GuiaInstalacionProps {
   textoCompleto: string
 }
 
-export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto }: GuiaInstalacionProps) {
-  const [seleccion, setSeleccion] = useState(opciones[0]?.id ?? '')
+export function GuiaInstalacion({ clave, pasos, opciones: todas, avisos, textoCompleto }: GuiaInstalacionProps) {
+  // Solo las plataformas que el texto nombra. Sin ninguna, no hay selector: todos los pasos valen.
+  const opciones = opcionesConPasos(pasos, todas)
+  const [seleccion, setSeleccion] = useState(opciones[0]?.id ?? 'todas')
   const [marcados, setMarcados] = useState<string[]>(() => leerMarcados(clave, seleccion))
   const idPanel = useId()
 
@@ -78,13 +104,23 @@ export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto 
     setMarcados((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   }
 
+  function teclas(e: KeyboardEvent<HTMLDivElement>) {
+    const i = opciones.findIndex((o) => o.id === seleccion)
+    const salto = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!salto || i < 0) return
+    e.preventDefault()
+    const otra = opciones[(i + salto + opciones.length) % opciones.length]
+    elegir(otra.id)
+    document.getElementById(`${idPanel}-tab-${otra.id}`)?.focus()
+  }
+
   const visibles = pasos.filter((p) => p.plataformas === null || p.plataformas.includes(seleccion))
   const hechos = visibles.filter((p) => marcados.includes(p.id)).length
   const porcentaje = visibles.length ? Math.round((hechos / visibles.length) * 100) : 0
 
   return (
     <div className="guia">
-      <div className="guia-selector" role="tablist" aria-label="Plataforma">
+      {opciones.length > 0 && <div className="guia-selector" role="tablist" aria-label="Plataforma" onKeyDown={teclas} style={{ '--n': opciones.length } as CSSProperties}>
         {opciones.map((o) => {
           const activa = o.id === seleccion
           return (
@@ -95,6 +131,7 @@ export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto 
               id={`${idPanel}-tab-${o.id}`}
               aria-selected={activa}
               aria-controls={`${idPanel}-panel`}
+              tabIndex={activa ? 0 : -1}
               className={activa ? 'guia-opcion activa' : 'guia-opcion'}
               onClick={() => elegir(o.id)}
             >
@@ -106,7 +143,7 @@ export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto 
             </button>
           )
         })}
-      </div>
+      </div>}
 
       {avisos.length > 0 && (
         <div className="guia-aviso" role="note">
@@ -121,7 +158,7 @@ export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto 
         </div>
       )}
 
-      <div key={seleccion} className="guia-panel" role="tabpanel" id={`${idPanel}-panel`} aria-labelledby={`${idPanel}-tab-${seleccion}`}>
+      <div key={seleccion} className="guia-panel" {...(opciones.length > 0 ? { role: 'tabpanel', 'aria-labelledby': `${idPanel}-tab-${seleccion}` } : {})} id={`${idPanel}-panel`}>
         {visibles.length > 0 && (
           <div className="guia-progreso">
             <div className="guia-progreso-texto pequeno">
@@ -135,7 +172,7 @@ export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto 
         )}
 
         {visibles.length === 0 ? (
-          <p className="sutil pequeno">No hay pasos específicos para esta plataforma. Revisa el texto original.</p>
+          <p className="sutil pequeno">No se reconocieron pasos en el texto. Revisa el texto original abajo.</p>
         ) : (
           <ol className="guia-pasos">
             {visibles.map((p, i) => {
@@ -145,6 +182,7 @@ export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto 
                 <li key={p.id} className={hecho ? 'guia-paso hecho' : 'guia-paso'} style={{ '--i': i } as CSSProperties}>
                   <div className="guia-nodo" aria-hidden="true">{hecho ? <Icono nombre="check" /> : i + 1}</div>
                   <div className="guia-tarjeta">
+                    <Escena tipo={p.icono} />
                     <header className="guia-tarjeta-cabecera">
                       <span className="guia-icono"><Icono nombre={p.icono} /></span>
                       <h3>
@@ -162,12 +200,21 @@ export function GuiaInstalacion({ clave, pasos, opciones, avisos, textoCompleto 
                       <p>{p.descripcion}</p>
                     ))}
 
-                    {p.comandos.map((c, k) => (
+                    {p.comandos.map((c, k) => {
+                      const alcance = alcanceComando(c)
+                      return (
                       <div className="guia-comando" key={k}>
+                        {alcance && (
+                          <span className={`guia-alcance alcance-${alcance}`} title={ALCANCE[alcance].ayuda}>
+                            <Icono nombre={ALCANCE[alcance].icono} tamano={14} /> {ALCANCE[alcance].etiqueta}
+                            <span className="sr-only">: {ALCANCE[alcance].ayuda}</span>
+                          </span>
+                        )}
                         <pre>{c}</pre>
                         <BotonCopiar texto={c} etiqueta="Copiar comando" />
                       </div>
-                    ))}
+                      )
+                    })}
 
                     <button
                       type="button"

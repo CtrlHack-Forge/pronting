@@ -153,3 +153,27 @@ export function analizarRiesgos(...textos: string[]): string[] {
   }
   return [...avisos]
 }
+
+/**
+ * Plataformas que el texto nombra de verdad (con "Claude Web:", "Claude Desktop:"…).
+ * Si no nombra ninguna, devuelve []: la guía no muestra selector para no sugerir compatibilidades
+ * que el recurso no declara.
+ */
+export function opcionesConPasos(pasos: PasoInstalacion[], opciones: OpcionPlataforma[]): OpcionPlataforma[] {
+  const nombradas = new Set(pasos.flatMap((p) => p.plataformas ?? []))
+  return opciones.filter((o) => nombradas.has(o.id))
+}
+
+export type Alcance = 'global' | 'proyecto'
+
+/**
+ * Dónde queda instalado lo que hace un comando, según la ruta que usa:
+ *  - ~/.claude/…, $HOME, %USERPROFILE%, --scope user → global (todos tus proyectos)
+ *  - .claude/… o ./.claude/… relativo, --scope project → solo este proyecto
+ * Sin ruta reconocible → null (no se adivina).
+ */
+export function alcanceComando(comando: string): Alcance | null {
+  if (/(~|\$HOME|%USERPROFILE%)[\/]\.claude\b|--scope[= ]user\b/i.test(comando)) return 'global'
+  if (/(^|[\s"'=])(\.\/)?\.claude[\/]|--scope[= ]project\b/i.test(comando)) return 'proyecto'
+  return null
+}

@@ -57,3 +57,19 @@ test('avisos de seguridad: scripts, permisos y comandos con privilegios', () => 
 test('sin riesgos, sin avisos', () => {
   assert.deepEqual(analizarRiesgos('Descargar el zip y descomprimir'), [])
 })
+
+test('sin marcas de plataforma no se ofrece selector', async () => {
+  const { opcionesConPasos, PLATAFORMAS_CLAUDE } = await import('../src/lib/instalacion.ts')
+  assert.deepEqual(opcionesConPasos(parsearInstalacion('Ejecuta:\nnpx algo'), PLATAFORMAS_CLAUDE), [])
+  const conMarcas = parsearInstalacion('Claude Code: /plugin install x\n\nGeneral: reiniciar')
+  assert.deepEqual(opcionesConPasos(conMarcas, PLATAFORMAS_CLAUDE).map((o) => o.id), ['code'])
+})
+
+test('alcance del comando: global, proyecto o desconocido', async () => {
+  const { alcanceComando } = await import('../src/lib/instalacion.ts')
+  assert.equal(alcanceComando('unzip skill.zip -d ~/.claude/skills/'), 'global')
+  assert.equal(alcanceComando('claude mcp add notion --scope user'), 'global')
+  assert.equal(alcanceComando('cp -r informe .claude/skills/'), 'proyecto')
+  assert.equal(alcanceComando('mkdir -p ./.claude/skills'), 'proyecto')
+  assert.equal(alcanceComando('npx -y @notionhq/notion-mcp-server'), null)
+})
