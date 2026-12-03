@@ -154,14 +154,24 @@ export function analizarRiesgos(...textos: string[]): string[] {
   return [...avisos]
 }
 
+/** Qué opciones del selector activa cada plataforma declarada en la ficha. */
+const OPCIONES_POR_PLATAFORMA: Record<string, string[]> = {
+  claude: ['web', 'desktop'],
+  'claude web': ['web'],
+  'claude.ai': ['web'],
+  'claude desktop': ['desktop'],
+  'claude code': ['code'],
+}
+
 /**
- * Plataformas que el texto nombra de verdad (con "Claude Web:", "Claude Desktop:"…).
- * Si no nombra ninguna, devuelve []: la guía no muestra selector para no sugerir compatibilidades
- * que el recurso no declara.
+ * Opciones del selector: las plataformas que la ficha declara (kit.plataformas) más las que el
+ * texto nombra con "Claude Web:", "Claude Desktop:"… Si no hay ninguna de Claude, devuelve []
+ * y la guía muestra los pasos sin selector (no se inventan compatibilidades).
  */
-export function opcionesConPasos(pasos: PasoInstalacion[], opciones: OpcionPlataforma[]): OpcionPlataforma[] {
-  const nombradas = new Set(pasos.flatMap((p) => p.plataformas ?? []))
-  return opciones.filter((o) => nombradas.has(o.id))
+export function opcionesConPasos(pasos: PasoInstalacion[], opciones: OpcionPlataforma[], declaradas: string[] = []): OpcionPlataforma[] {
+  const activas = new Set(pasos.flatMap((p) => p.plataformas ?? []))
+  for (const d of declaradas) for (const id of OPCIONES_POR_PLATAFORMA[d.trim().toLowerCase()] ?? []) activas.add(id)
+  return opciones.filter((o) => activas.has(o.id))
 }
 
 export type Alcance = 'global' | 'proyecto'

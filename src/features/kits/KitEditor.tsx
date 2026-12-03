@@ -246,6 +246,7 @@ export function KitEditor({ tipo, kit, kits = [] }: { tipo: TipoKit; kit?: Kit; 
               opciones={PLATAFORMAS_CLAUDE}
               avisos={analizarRiesgos(b.instalacion, b.contenido)}
               textoCompleto={b.instalacion}
+              plataformas={b.plataformas}
             />
           </details>
         )}

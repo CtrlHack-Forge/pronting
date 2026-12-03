@@ -82,11 +82,13 @@ export interface GuiaInstalacionProps {
   avisos: string[]
   /** Texto original, siempre accesible para no perder información. */
   textoCompleto: string
+  /** Plataformas que declara el recurso (kit.plataformas): activan sus pestañas aunque el texto no las marque. */
+  plataformas?: string[]
 }
 
-export function GuiaInstalacion({ clave, pasos, opciones: todas, avisos, textoCompleto }: GuiaInstalacionProps) {
-  // Solo las plataformas que el texto nombra. Sin ninguna, no hay selector: todos los pasos valen.
-  const opciones = opcionesConPasos(pasos, todas)
+export function GuiaInstalacion({ clave, pasos, opciones: todas, avisos, textoCompleto, plataformas = [] }: GuiaInstalacionProps) {
+  // Plataformas declaradas en la ficha + las que el texto nombra. Sin ninguna de Claude, no hay selector.
+  const opciones = opcionesConPasos(pasos, todas, plataformas)
   const [seleccion, setSeleccion] = useState(opciones[0]?.id ?? 'todas')
   const [marcados, setMarcados] = useState<string[]>(() => leerMarcados(clave, seleccion))
   const idPanel = useId()

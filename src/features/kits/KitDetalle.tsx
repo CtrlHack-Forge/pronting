@@ -192,6 +192,7 @@ export function KitDetalle({ kit, prompts }: { kit: Kit; prompts: Prompt[] }) {
               opciones={PLATAFORMAS_CLAUDE}
               avisos={riesgos}
               textoCompleto={kit.instalacion}
+              plataformas={kit.plataformas}
             />
           </section>
         )}

@@ -58,11 +58,18 @@ test('sin riesgos, sin avisos', () => {
   assert.deepEqual(analizarRiesgos('Descargar el zip y descomprimir'), [])
 })
 
-test('sin marcas de plataforma no se ofrece selector', async () => {
+test('selector: plataformas declaradas en la ficha + las que nombra el texto', async () => {
   const { opcionesConPasos, PLATAFORMAS_CLAUDE } = await import('../src/lib/instalacion.ts')
-  assert.deepEqual(opcionesConPasos(parsearInstalacion('Ejecuta:\nnpx algo'), PLATAFORMAS_CLAUDE), [])
+  const ids = (o: { id: string }[]) => o.map((x) => x.id)
+  const plano = parsearInstalacion('Descarga el zip\n\nSúbelo en Configuración')
+  // Texto sin marcas, pero la skill declara claude y claude code: vuelven las tres pestañas.
+  assert.deepEqual(ids(opcionesConPasos(plano, PLATAFORMAS_CLAUDE, ['claude', 'claude code'])), ['web', 'desktop', 'code'])
+  assert.deepEqual(ids(opcionesConPasos(plano, PLATAFORMAS_CLAUDE, ['Claude Code'])), ['code'])
+  // Sin plataformas de Claude ni marcas: sin selector.
+  assert.deepEqual(opcionesConPasos(plano, PLATAFORMAS_CLAUDE, ['chatgpt', 'cursor']), [])
+  // Las marcas del texto también cuentan.
   const conMarcas = parsearInstalacion('Claude Code: /plugin install x\n\nGeneral: reiniciar')
-  assert.deepEqual(opcionesConPasos(conMarcas, PLATAFORMAS_CLAUDE).map((o) => o.id), ['code'])
+  assert.deepEqual(ids(opcionesConPasos(conMarcas, PLATAFORMAS_CLAUDE)), ['code'])
 })
 
 test('alcance del comando: global, proyecto o desconocido', async () => {
