@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Catalogo } from './features/catalog/Catalogo.tsx'
 import { Detalle } from './features/detail/Detalle.tsx'
 import { configurado } from './lib/firebase.ts'
@@ -7,6 +7,9 @@ import { AceptarInvitacion } from './features/miembros/AceptarInvitacion.tsx'
 import { KitsCatalogo } from './features/kits/KitsCatalogo.tsx'
 import { KitDetalle } from './features/kits/KitDetalle.tsx'
 import { Novedades } from './components/Novedades.tsx'
+import { Icono, type NombreIcono } from './components/Icono.tsx'
+import { useDesplegable } from './lib/useDesplegable.ts'
+import type { TipoKit } from '../schema/constantes.ts'
 import { entrarConGoogle, salir, useMiembro, useSesion } from './lib/sesion.tsx'
 import { irA, useRuta, type Ruta } from './lib/useRuta.ts'
 import type { Kit, Prompt } from '../schema/prompt.schema.ts'
@@ -101,7 +104,7 @@ function AppMiembro({ ruta }: { ruta: Ruta }) {
 
   return (
     <ProveedorCategorias value={categorias}>
-      <BarraSuperior ruta={ruta} prompts={prompts} kits={kits} listo={carga.estado === 'ok' && cargaKits.estado === 'ok'} />
+      <BarraSuperior ruta={ruta} tipoKit={kit?.tipo} prompts={prompts} kits={kits} listo={carga.estado === 'ok' && cargaKits.estado === 'ok'} />
       {(cargaKits.estado === 'error' || cargaCats.estado === 'error') && (
         <p className="aviso aviso-global" role="alert">
           No se pudieron cargar {cargaKits.estado === 'error' ? 'skills y plugins' : 'las categorías creadas'}. Si acaban de actualizar Pronting, falta publicar las reglas nuevas: <code>npm run deploy:rules</code>.
@@ -116,54 +119,82 @@ function AppMiembro({ ruta }: { ruta: Ruta }) {
   )
 }
 
-function BarraSuperior({ ruta, prompts, kits, listo }: { ruta: Ruta; prompts: Prompt[]; kits: Kit[]; listo: boolean }) {
+type Seccion = 'prompts' | 'skill' | 'plugin' | 'miembros'
+
+const SECCIONES: { id: Seccion; href: string; etiqueta: string; icono: NombreIcono }[] = [
+  { id: 'prompts', href: '#/', etiqueta: 'Prompts', icono: 'prompt' },
+  { id: 'skill', href: '#/skills', etiqueta: 'Skills', icono: 'skill' },
+  { id: 'plugin', href: '#/plugins', etiqueta: 'Plugins', icono: 'plugin' },
+  { id: 'miembros', href: '#/miembros', etiqueta: 'Ajustes', icono: 'ajustes' },
+]
+
+function seccionDe(ruta: Ruta, tipoKit?: TipoKit): Seccion {
+  if (ruta.vista === 'kits' || ruta.vista === 'nuevo-kit') return ruta.tipo
+  if (ruta.vista === 'kit' || ruta.vista === 'editar-kit') return tipoKit ?? 'skill'
+  if (ruta.vista === 'miembros') return 'miembros'
+  return 'prompts'
+}
+
+function BarraSuperior({ ruta, tipoKit, prompts, kits, listo }: { ruta: Ruta; tipoKit?: TipoKit; prompts: Prompt[]; kits: Kit[]; listo: boolean }) {
   const { nombre, usuario, esAdmin } = useMiembro()
-  const seccion =
-    ruta.vista === 'kits' || ruta.vista === 'nuevo-kit'
-      ? ruta.tipo
-      : ruta.vista === 'miembros'
-        ? 'miembros'
-        : ruta.vista === 'kit' || ruta.vista === 'editar-kit'
-          ? 'kit'
-          : 'prompts'
-  const actual = (s: string) => (seccion === s ? 'page' : undefined)
-  // El menú "+ Nuevo" se cierra al cambiar de página o al tocar fuera de él.
-  const menu = useRef<HTMLDetailsElement>(null)
-  useEffect(() => {
-    if (menu.current) menu.current.open = false
-  }, [ruta])
-  useEffect(() => {
-    const fuera = (e: MouseEvent) => {
-      if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false
-    }
-    document.addEventListener('click', fuera)
-    return () => document.removeEventListener('click', fuera)
-  }, [])
+  const seccion = seccionDe(ruta, tipoKit)
+  const etiqueta = (s: (typeof SECCIONES)[number]) => (s.id === 'miembros' && !esAdmin ? 'Equipo' : s.etiqueta)
+  const icono = (s: (typeof SECCIONES)[number]) => (s.id === 'miembros' && !esAdmin ? 'equipo' : s.icono)
+  const nuevo = useDesplegable()
+  const perfil = useDesplegable()
+
+  const enlaces = (clase: string) => (
+    <nav className={clase} aria-label="Principal">
+      {SECCIONES.map((s) => (
+        <a key={s.id} href={s.href} aria-current={seccion === s.id ? 'page' : undefined}>
+          <Icono nombre={icono(s)} tamano={18} />
+          <span>{etiqueta(s)}</span>
+        </a>
+      ))}
+    </nav>
+  )
+
   return (
-    <header className="barra">
-      <a className="marca" href="#/"><span className="marca-tecla" aria-hidden="true">P</span>Pronting</a>
-      <nav className="barra-nav" aria-label="Principal">
-        <a href="#/" aria-current={actual('prompts')}>Prompts</a>
-        <a href="#/skills" aria-current={actual('skill')}>Skills</a>
-        <a href="#/plugins" aria-current={actual('plugin')}>Plugins</a>
-        <a href="#/miembros" aria-current={actual('miembros')}>{esAdmin ? 'Ajustes' : 'Equipo'}</a>
-      </nav>
-      {/* Fuera del <nav>: en celular el nav se desplaza de lado y recortaría el menú desplegable */}
-      <details className="menu-nuevo" ref={menu}>
-        <summary>+ Nuevo</summary>
-        <div className="menu-nuevo-lista" onClick={() => menu.current && (menu.current.open = false)}>
-          <a href="#/nuevo">Prompt</a>
-          <a href="#/nuevo/skill">Skill</a>
-          <a href="#/nuevo/plugin">Plugin</a>
+    <>
+      <header className="barra">
+        <a className="marca" href="#/" aria-label="Pronting, ir al inicio">
+          <span className="marca-tecla" aria-hidden="true">P</span>
+          <span className="marca-texto">Pronting<small>by CTRLHACK</small></span>
+        </a>
+        {enlaces('barra-nav')}
+        <div className="barra-acciones">
+          <details className="menu-nuevo" ref={nuevo.ref}>
+            <summary className="btn btn-principal" aria-label="Crear nuevo: prompt, skill o plugin">
+              <Icono nombre="mas" tamano={18} /> <span>Nuevo</span>
+            </summary>
+            <div className="menu-nuevo-lista" onClick={nuevo.cerrar}>
+              <a href="#/nuevo"><Icono nombre="prompt" tamano={18} /> Prompt</a>
+              <a href="#/nuevo/skill"><Icono nombre="skill" tamano={18} /> Skill</a>
+              <a href="#/nuevo/plugin"><Icono nombre="plugin" tamano={18} /> Plugin</a>
+            </div>
+          </details>
+          <Novedades prompts={prompts} kits={kits} listo={listo} uid={usuario.uid} />
+          <details className="menu-perfil" ref={perfil.ref}>
+            <summary aria-label={`Cuenta de ${nombre}`} title={nombre}>
+              {usuario.photoURL ? <img src={usuario.photoURL} alt="" referrerPolicy="no-referrer" /> : <span className="avatar-inicial" aria-hidden="true">{nombre.slice(0, 1).toUpperCase()}</span>}
+              <span className="menu-perfil-nombre">{nombre}</span>
+              <Icono nombre="chevron" tamano={16} className="menu-perfil-flecha" />
+            </summary>
+            <div className="menu-perfil-panel">
+              <div className="menu-perfil-quien">
+                <strong>{nombre}</strong>
+                <span className="pequeno sutil">{usuario.email}</span>
+                <span className="pequeno sutil">{esAdmin ? 'Admin' : 'Miembro'}</span>
+              </div>
+              <a href="#/miembros" onClick={perfil.cerrar}><Icono nombre={esAdmin ? 'ajustes' : 'equipo'} tamano={18} /> {esAdmin ? 'Ajustes y equipo' : 'Equipo'}</a>
+              <button type="button" onClick={salir}><Icono nombre="salir" tamano={18} /> Cerrar sesión</button>
+            </div>
+          </details>
         </div>
-      </details>
-      <Novedades prompts={prompts} kits={kits} listo={listo} uid={usuario.uid} />
-      <div className="barra-usuario">
-        {usuario.photoURL && <img src={usuario.photoURL} alt="" referrerPolicy="no-referrer" />}
-        <span className="pequeno">{nombre}</span>
-        <button className="btn-link" onClick={salir}>Salir</button>
-      </div>
-    </header>
+      </header>
+      {/* Celular: navegación abajo, al alcance del pulgar. Fuera del <header> porque su backdrop-filter rompería position: fixed. */}
+      {enlaces('nav-movil')}
+    </>
   )
 }
 

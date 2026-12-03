@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { Kit, Prompt } from '../../schema/prompt.schema.ts'
 import { useNovedades } from '../lib/novedades.ts'
+import { useDesplegable } from '../lib/useDesplegable.ts'
+import { Icono } from './Icono.tsx'
 
 const hace = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
 function tiempo(d: Date): string {
@@ -14,29 +16,7 @@ function tiempo(d: Date): string {
 /** Campana de la barra: lo que otros subieron o actualizaron desde tu última visita. */
 export function Novedades({ prompts, kits, listo, uid }: { prompts: Prompt[]; kits: Kit[]; listo: boolean; uid: string }) {
   const n = useNovedades(prompts, kits, listo, uid)
-  const panel = useRef<HTMLDetailsElement>(null)
-
-  // Se cierra al tocar fuera, con Escape o al cambiar de página.
-  useEffect(() => {
-    const fuera = (e: MouseEvent) => {
-      if (panel.current?.open && !panel.current.contains(e.target as Node)) panel.current.open = false
-    }
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && panel.current?.open) {
-        panel.current.open = false
-        panel.current.querySelector('summary')?.focus()
-      }
-    }
-    const cerrar = () => panel.current && (panel.current.open = false)
-    document.addEventListener('click', fuera)
-    document.addEventListener('keydown', escape)
-    window.addEventListener('hashchange', cerrar)
-    return () => {
-      document.removeEventListener('click', fuera)
-      document.removeEventListener('keydown', escape)
-      window.removeEventListener('hashchange', cerrar)
-    }
-  }, [])
+  const { ref: panel } = useDesplegable()
 
   // Al abrir el panel se marca todo como visto (el resaltado de "sin ver" se mantiene mientras está abierto).
   const vistoAlAbrir = useRef(n.vistoHasta)
@@ -52,10 +32,7 @@ export function Novedades({ prompts, kits, listo, uid }: { prompts: Prompt[]; ki
   return (
     <details className="novedades" ref={panel} onToggle={alAlternar}>
       <summary aria-label={etiqueta} title={etiqueta}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        </svg>
+        <Icono nombre="campana" />
         {n.sinVer > 0 && <span className="novedades-cuenta" aria-hidden="true">{n.sinVer > 9 ? '9+' : n.sinVer}</span>}
       </summary>
       <div className="novedades-panel" role="region" aria-label="Novedades">
