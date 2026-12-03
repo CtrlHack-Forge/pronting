@@ -145,15 +145,16 @@ function BarraSuperior({ ruta }: { ruta: Ruta }) {
         <a href="#/skills" aria-current={actual('skill')}>Skills</a>
         <a href="#/plugins" aria-current={actual('plugin')}>Plugins</a>
         <a href="#/miembros" aria-current={actual('miembros')}>{esAdmin ? 'Ajustes' : 'Equipo'}</a>
-        <details className="menu-nuevo" ref={menu}>
-          <summary>+ Nuevo</summary>
-          <div className="menu-nuevo-lista" onClick={() => menu.current && (menu.current.open = false)}>
-            <a href="#/nuevo">Prompt</a>
-            <a href="#/nuevo/skill">Skill</a>
-            <a href="#/nuevo/plugin">Plugin</a>
-          </div>
-        </details>
       </nav>
+      {/* Fuera del <nav>: en celular el nav se desplaza de lado y recortaría el menú desplegable */}
+      <details className="menu-nuevo" ref={menu}>
+        <summary>+ Nuevo</summary>
+        <div className="menu-nuevo-lista" onClick={() => menu.current && (menu.current.open = false)}>
+          <a href="#/nuevo">Prompt</a>
+          <a href="#/nuevo/skill">Skill</a>
+          <a href="#/nuevo/plugin">Plugin</a>
+        </div>
+      </details>
       <div className="barra-usuario">
         {usuario.photoURL && <img src={usuario.photoURL} alt="" referrerPolicy="no-referrer" />}
         <span className="pequeno">{nombre}</span>

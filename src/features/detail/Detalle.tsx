@@ -16,7 +16,8 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
   const categorias = useCategorias()
   const [valores, setValores] = useState<Valores>(() => almacen.valores(prompt.id))
   const [parteActiva, setParteActiva] = useState(0)
-  const [formato, setFormato] = useState(prompt.vista === 'codigo')
+  // Los prompts en modo código abren en el editor con números de línea; "Ver con formato" muestra el documento.
+  const [formato, setFormato] = useState(false)
 
   // App monta un Detalle nuevo por prompt (key={id}), así el estado nunca se cruza entre prompts.
   function cambiar(key: string, valor: string) {
@@ -163,6 +164,12 @@ export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] })
       )}
 
       <Recursos col="prompts" dueno={prompt} html={prompt.vistaHtml} />
+
+      {/* Solo en celular: Copiar siempre a mano mientras se rellenan las variables */}
+      <div className="barra-copiar-movil">
+        <span className="pequeno sutil">{faltan.length > 0 ? faltan.length === 1 ? 'Falta 1 dato' : `Faltan ${faltan.length} datos` : multiparte ? parte.titulo : 'Listo para copiar'}</span>
+        <BotonCopiar texto={rellenar(parte.cuerpo, prompt, valores)} etiqueta={multiparte ? 'Copiar paso' : 'Copiar'} principal />
+      </div>
     </main>
   )
 }
