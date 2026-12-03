@@ -4,6 +4,7 @@ import { ESTADOS, ORIGENES_KIT, type TipoKit } from '../../../schema/constantes.
 import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
 import { ETIQUETA_ESTADO, ETIQUETA_ORIGEN, ETIQUETA_TIPO_KIT, ETIQUETA_TIPO_KIT_PLURAL, unicos } from '../../lib/datos.ts'
 import { irA } from '../../lib/useRuta.ts'
+import { escalon, seguirCursor } from '../../lib/motion.ts'
 
 const INTRO: Record<TipoKit, string> = {
   skill: 'Instrucciones empaquetadas (SKILL.md y archivos) que le enseñan a una IA a hacer una tarea de forma repetible.',
@@ -80,9 +81,9 @@ export function KitsCatalogo({ tipo, kits, prompts }: { tipo: TipoKit; kits: Kit
       ) : lista.length === 0 ? (
         <p className="vacio">Nada coincide. Prueba con menos filtros.</p>
       ) : (
-        <ul className="grilla">
-          {lista.map((k) => (
-            <li key={k.id} className="tarjeta">
+        <ul className="grilla" onPointerMove={seguirCursor}>
+          {lista.map((k, i) => (
+            <li key={k.id} className="tarjeta" style={escalon(i)}>
               <a href={`#/k/${k.id}`} className="tarjeta-link" onClick={(e) => { e.preventDefault(); irA.kit(k.id) }}>
                 {k.portada ? (
                   <img className="miniatura" src={k.portada} alt="" loading="lazy" />

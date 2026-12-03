@@ -5,6 +5,7 @@ import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
 import { ETIQUETA_ESTADO, unicos, useCategorias } from '../../lib/datos.ts'
 import { almacen } from '../../lib/almacen.ts'
 import { irA } from '../../lib/useRuta.ts'
+import { escalon, seguirCursor } from '../../lib/motion.ts'
 
 export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; kits?: Kit[] }) {
   const [kit, setKit] = useState('')
@@ -152,9 +153,9 @@ export function Catalogo({ prompts: PROMPTS, kits = [] }: { prompts: Prompt[]; k
       ) : filtrados.length === 0 ? (
         <p className="vacio">Nada coincide. Prueba con menos filtros.</p>
       ) : (
-        <ul className="grilla">
-          {filtrados.map((p) => (
-            <li key={p.id} className="tarjeta">
+        <ul className="grilla" onPointerMove={seguirCursor}>
+          {filtrados.map((p, i) => (
+            <li key={p.id} className="tarjeta" style={escalon(i)}>
               <a href={`#/p/${p.id}`} className="tarjeta-link" onClick={(e) => { e.preventDefault(); irA.detalle(p.id) }}>
                 {p.portada ? (
                   <img className="miniatura" src={p.portada} alt="" loading="lazy" />

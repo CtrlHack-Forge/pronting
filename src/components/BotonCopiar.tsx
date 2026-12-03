@@ -22,8 +22,8 @@ export function BotonCopiar({ texto, etiqueta = 'Copiar', principal = false }: {
   }
 
   return (
-    <button type="button" className={principal ? 'btn btn-principal' : 'btn'} onClick={copiar} aria-live="polite">
-      {estado === 'ok' ? '✓ Copiado' : estado === 'error' ? 'No se pudo copiar' : etiqueta}
+    <button type="button" className={`${principal ? 'btn btn-principal' : 'btn'}${estado === 'ok' ? ' copiado' : ''}`} onClick={copiar} aria-live="polite">
+      {estado === 'ok' ? <><span className="check" aria-hidden="true">✓</span> Copiado</> : estado === 'error' ? 'No se pudo copiar' : etiqueta}
     </button>
   )
 }
