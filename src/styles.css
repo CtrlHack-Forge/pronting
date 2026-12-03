@@ -792,3 +792,18 @@ main a:not([class]) { color: var(--acento); text-underline-offset: 3px; }
 .vista-previa { border: 1px dashed color-mix(in srgb, var(--acento) 45%, var(--borde)); border-radius: var(--radio); padding: 0 var(--esp-4) var(--esp-4); }
 .vista-previa[open] > summary { margin-bottom: var(--esp-2); }
 .editor .pestanas { margin-bottom: var(--esp-1); }
+
+/* Anchos intermedios: la barra entra en una sola fila */
+@media (min-width: 601px) and (max-width: 960px) {
+  .marca-texto small, .menu-perfil-nombre, .menu-perfil-flecha { display: none; }
+  .barra { gap: var(--esp-2); flex-wrap: nowrap; }
+  .barra-nav a { padding-inline: var(--esp-2); }
+}
+@media (min-width: 601px) and (max-width: 760px) {
+  .barra-nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .barra-nav a { min-width: 44px; justify-content: center; }
+}
+@media (max-width: 360px) {
+  .btn-filtros { padding-inline: var(--esp-3); }
+  .orden select { padding-inline: var(--esp-2); }
+}

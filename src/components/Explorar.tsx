@@ -6,9 +6,9 @@ export type Orden = 'recientes' | 'nombre' | 'antiguos'
 export type Vista = 'cuadricula' | 'lista'
 
 const ORDENES: { id: Orden; etiqueta: string }[] = [
-  { id: 'recientes', etiqueta: 'Más recientes' },
-  { id: 'nombre', etiqueta: 'Nombre (A–Z)' },
-  { id: 'antiguos', etiqueta: 'Más antiguos' },
+  { id: 'recientes', etiqueta: 'Recientes' },
+  { id: 'nombre', etiqueta: 'A–Z' },
+  { id: 'antiguos', etiqueta: 'Antiguos' },
 ]
 
 /** Orden y vista recordados por catálogo en este navegador. */
@@ -68,9 +68,9 @@ export function BarraExplorar({ ex, total, mostrados, activos, buscando, idFiltr
           <Icono nombre="filtros" tamano={18} /> Filtros{activos > 0 && <span className="insignia">{activos}</span>}
         </button>
         <label className="orden">
-          <span className="visually-hidden">Ordenar</span>
+          <span className="visually-hidden">Ordenar por</span>
           <select value={buscando ? '' : ex.orden} onChange={(e) => ex.cambiarOrden(e.target.value as Orden)} disabled={buscando} title={buscando ? 'Con búsqueda se ordena por relevancia' : undefined}>
-            {buscando && <option value="">Por relevancia</option>}
+            {buscando && <option value="">Relevancia</option>}
             {ORDENES.map((o) => <option key={o.id} value={o.id}>{o.etiqueta}</option>)}
           </select>
         </label>

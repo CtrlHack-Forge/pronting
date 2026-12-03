@@ -146,7 +146,7 @@ function BarraSuperior({ ruta, tipoKit, prompts, kits, listo }: { ruta: Ruta; ti
   const enlaces = (clase: string) => (
     <nav className={clase} aria-label="Principal">
       {SECCIONES.map((s) => (
-        <a key={s.id} href={s.href} aria-current={seccion === s.id ? 'page' : undefined}>
+        <a key={s.id} href={s.href} title={etiqueta(s)} aria-current={seccion === s.id ? 'page' : undefined}>
           <Icono nombre={icono(s)} tamano={18} />
           <span>{etiqueta(s)}</span>
         </a>
