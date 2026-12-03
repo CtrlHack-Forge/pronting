@@ -15,4 +15,5 @@ Biblioteca interna de prompts-plantilla. React + Vite + TS · Firebase (Auth + F
 - Estilos: solo tokens de `:root` en `src/styles.css`, nada de colores sueltos.
 - Accesibilidad: foco visible, `prefers-reduced-motion`, contraste AA.
 - No borrar archivos sin preguntar.
+- Git: hacer un commit después de cada cambio (uno por cambio, no uno gigante al final). Al terminar todas las tareas de un turno, hacer `git push` de la rama actual una sola vez.
 - Antes de terminar: `npm run check` y `npm run build`, y decir qué se verificó. Si tocaste `firestore.rules`, también `npm run test:reglas`.
