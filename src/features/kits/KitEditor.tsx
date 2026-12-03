@@ -8,7 +8,7 @@ import { ConflictoVersion, crearKit, guardarKit } from '../../lib/repo.ts'
 import { useMiembro } from '../../lib/sesion.tsx'
 import { irA } from '../../lib/useRuta.ts'
 import { GuiaInstalacion } from '../../components/guia-instalacion/GuiaInstalacion.tsx'
-import { Markdown } from '../../components/Markdown.tsx'
+import { MarkdownDiferido as Markdown } from '../../components/MarkdownDiferido.tsx'
 import { Icono } from '../../components/Icono.tsx'
 import { analizarRiesgos, parsearInstalacion, PLATAFORMAS_CLAUDE } from '../../lib/instalacion.ts'
 

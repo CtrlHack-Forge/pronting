@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react'
-import { Markdown } from '../../components/Markdown.tsx'
+import { MarkdownDiferido as Markdown } from '../../components/MarkdownDiferido.tsx'
 import type { Kit, Prompt } from '../../../schema/prompt.schema.ts'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 import { Icono } from '../../components/Icono.tsx'

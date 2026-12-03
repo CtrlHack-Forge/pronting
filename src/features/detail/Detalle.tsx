@@ -8,7 +8,7 @@ import { Recursos } from '../recursos/Recursos.tsx'
 import { almacen } from '../../lib/almacen.ts'
 import { faltantes, rellenar, segmentar, variablesDe, type Segmento, type Valores } from '../../lib/plantilla.ts'
 import { irA } from '../../lib/useRuta.ts'
-import { Markdown } from '../../components/Markdown.tsx'
+import { MarkdownDiferido as Markdown } from '../../components/MarkdownDiferido.tsx'
 import { BotonCopiar } from '../../components/BotonCopiar.tsx'
 
 export function Detalle({ prompt, kits = [] }: { prompt: Prompt; kits?: Kit[] }) {

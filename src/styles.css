@@ -807,3 +807,7 @@ main a:not([class]) { color: var(--acento); text-underline-offset: 3px; }
   .btn-filtros { padding-inline: var(--esp-3); }
   .orden select { padding-inline: var(--esp-2); }
 }
+.documento-cargando { display: grid; gap: var(--esp-2); padding: var(--esp-3) 0; }
+.documento-cargando i { display: block; height: 12px; border-radius: 4px; background: var(--superficie-2); animation: brillo 1.4s linear infinite;
+  background-image: linear-gradient(90deg, var(--superficie-2) 30%, color-mix(in srgb, var(--acento) 10%, var(--superficie-2)) 50%, var(--superficie-2) 70%); background-size: 300% 100%; }
+.documento-cargando i:nth-child(1) { width: 40%; height: 20px; } .documento-cargando i:nth-child(2) { width: 90%; } .documento-cargando i:nth-child(3) { width: 70%; }
